@@ -30,6 +30,7 @@ import play.api.mvc.Results
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import services.ReportingContextSource
+import uk.gov.hmrc.auth.core.AffinityGroup
 import uk.gov.hmrc.http.{HeaderCarrier, SessionKeys, UpstreamErrorResponse}
 import utils.Constants.delegatedAuthRule
 
@@ -120,6 +121,46 @@ class AuthActionISpec extends ISpecBase {
   }
 
   "Authentication over HTTP" - {
+    Seq(
+      "no enrolment"    -> None,
+      "agent enrolment" -> Some(testAgentEnrolmentKey),
+      "DISA enrolment"  -> Some(testDisaEnrolmentKey)
+    ).foreach { case (description, enrolmentKey) =>
+      s"must reject an Individual with $description" in {
+        val enrolments = enrolmentKey.fold(Json.arr()) { key =>
+          Json.arr(
+            Json.obj(
+              "key"         -> key,
+              "identifiers" -> (if (key == testDisaEnrolmentKey)
+                                  Json.arr(Json.obj("key" -> testZReferenceIdentifierKey, "value" -> testZReference))
+                                else Json.arr()),
+              "state"       -> testActivatedEnrolmentStatus
+            )
+          )
+        }
+        stubIdentity(identity =
+          Json.obj(
+            "affinityGroup"        -> AffinityGroup.Individual.toString,
+            "authorisedEnrolments" -> enrolments,
+            "optionalCredentials"  -> Json.obj("providerId" -> testCredId, "providerType" -> testProviderType),
+            "credentialRole"       -> testCredentialRole,
+            "agentInformation"     -> Json.obj(),
+            "groupIdentifier"      -> testGroupId
+          )
+        )
+        withAction() { (action, source, _) =>
+          val result = action.invokeBlock(
+            FakeRequest().withSession(SessionKeys.authToken -> bearer),
+            _ => fail("Protected block was invoked")
+          )
+          status(result) mustBe SEE_OTHER
+          redirectLocation(result).value mustBe routes.UnauthorisedController.onPageLoad().url
+          verifyNoInteractions(source)
+        }
+        wireMockServer.verify(0, getRequestedFor(urlEqualTo(preferencesPath)))
+      }
+    }
+
     "must allow an Organisation with a principal DISA enrolment when agent authentication is disabled" in {
       stubIdentity(identity =
         Json.obj(
