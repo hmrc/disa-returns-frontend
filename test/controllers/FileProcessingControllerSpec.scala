@@ -17,8 +17,8 @@
 package controllers
 
 import base.SpecBase
-import models.{FileUpload, FileUploadDetails, FileUploadStatus, ValidationResult}
-import org.mockito.ArgumentMatchers.{any, eq => eqTo}
+import models.*
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar.mock
 import play.api.inject.bind
@@ -260,6 +260,33 @@ class FileProcessingControllerSpec extends SpecBase {
     }
 
     "status" - {
+
+      "must tell the browser to keep polling while the upload is still being checked" in {
+        val fileUpload  = FileUpload(testReference, FileUploadStatus.UpscanSuccess)
+        val application = applicationWithFileUpload(Future.successful(Some(fileUpload)))
+
+        running(application) {
+          val request = FakeRequest(GET, routes.FileProcessingController.status(testReference).url)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsJson(result) mustEqual Json.obj("processing" -> true)
+        }
+      }
+
+      "must return the generic redirect URL when retrieving the upload fails" in {
+        val application = applicationWithFileUpload(Future.failed(new RuntimeException("failed")))
+
+        running(application) {
+          val request = FakeRequest(GET, routes.FileProcessingController.status(testReference).url)
+          val result  = route(application, request).value
+
+          status(result) mustEqual OK
+          contentAsJson(result) mustEqual Json.obj(
+            "redirectUrl" -> routes.FileUploadErrorController.fileUploadFailed().url
+          )
+        }
+      }
 
       "must return the server-selected redirect URL for a successful upload" in {
 

@@ -18,8 +18,9 @@ package testOnly.controllers
 
 import base.SpecBase
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
-import org.mockito.Mockito.{verify, when}
+import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar.mock
+import play.api.Application
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
@@ -31,40 +32,63 @@ import java.time.LocalDate
 import scala.concurrent.Future
 
 class TestOnlyReportingOverridesControllerSpec extends SpecBase {
+  private val overridesPath = s"$registrationFrontendRoutePrefix/test-only/reporting-overrides"
+  private val resetPath     = s"$overridesPath/reset"
+
+  private val windowStart = LocalDate.parse("2026-06-06")
+  private val windowEnd   = LocalDate.parse("2026-06-19")
+  private val systemDate  = LocalDate.parse("2026-06-17")
+
+  private val windowStartDayField   = "reportingWindowStart.day"
+  private val windowStartMonthField = "reportingWindowStart.month"
+  private val windowStartYearField  = "reportingWindowStart.year"
+  private val windowEndDayField     = "reportingWindowEnd.day"
+  private val windowEndMonthField   = "reportingWindowEnd.month"
+  private val windowEndYearField    = "reportingWindowEnd.year"
+  private val systemDateDayField    = "systemDate.day"
+  private val systemDateMonthField  = "systemDate.month"
+  private val systemDateYearField   = "systemDate.year"
+
+  private val windowStartDay  = windowStart.getDayOfMonth.toString
+  private val windowEndDay    = windowEnd.getDayOfMonth.toString
+  private val systemDateDay   = systemDate.getDayOfMonth.toString
+  private val monthValue      = windowStart.getMonthValue.toString
+  private val yearValue       = windowStart.getYear.toString
+  private val emptyFieldValue = ""
+
+  private def applicationWithConnector(connector: TestOnlyReportingOverridesConnector): Application =
+    applicationBuilder()
+      .configure("application.router" -> "testOnlyDoNotUseInAppConf.Routes")
+      .overrides(bind[TestOnlyReportingOverridesConnector].toInstance(connector))
+      .build()
+
   "TestOnlyReportingOverridesController" - {
     "must reload the active backend overrides into the form" in {
       val connector   = mock[TestOnlyReportingOverridesConnector]
-      val systemDate  = LocalDate.parse("2026-06-17")
       when(connector.get(eqTo(testZReference))(any())).thenReturn(
         Future.successful(
           CurrentOverrides(
             systemDate = Some(systemDate),
-            reportingWindow = Some(LocalDate.parse("2026-06-06") -> LocalDate.parse("2026-06-19"))
+            reportingWindow = Some(windowStart -> windowEnd)
           )
         )
       )
-      val application = applicationBuilder()
-        .configure("application.router" -> "testOnlyDoNotUseInAppConf.Routes")
-        .overrides(bind[TestOnlyReportingOverridesConnector].toInstance(connector))
-        .build()
+      val application = applicationWithConnector(connector)
 
       running(application) {
-        val result = route(
-          application,
-          FakeRequest(GET, s"$registrationFrontendRoutePrefix/test-only/reporting-overrides")
-        ).value
+        val result = route(application, FakeRequest(GET, overridesPath)).value
 
         status(result) mustBe OK
         val html = contentAsString(result)
-        inputValue(html, "reportingWindowStart.day") mustBe "6"
-        inputValue(html, "reportingWindowStart.month") mustBe "6"
-        inputValue(html, "reportingWindowStart.year") mustBe "2026"
-        inputValue(html, "reportingWindowEnd.day") mustBe "19"
-        inputValue(html, "reportingWindowEnd.month") mustBe "6"
-        inputValue(html, "reportingWindowEnd.year") mustBe "2026"
-        inputValue(html, "systemDate.day") mustBe "17"
-        inputValue(html, "systemDate.month") mustBe "6"
-        inputValue(html, "systemDate.year") mustBe "2026"
+        inputValue(html, windowStartDayField) mustBe windowStartDay
+        inputValue(html, windowStartMonthField) mustBe monthValue
+        inputValue(html, windowStartYearField) mustBe yearValue
+        inputValue(html, windowEndDayField) mustBe windowEndDay
+        inputValue(html, windowEndMonthField) mustBe monthValue
+        inputValue(html, windowEndYearField) mustBe yearValue
+        inputValue(html, systemDateDayField) mustBe systemDateDay
+        inputValue(html, systemDateMonthField) mustBe monthValue
+        inputValue(html, systemDateYearField) mustBe yearValue
       }
     }
 
@@ -74,58 +98,65 @@ class TestOnlyReportingOverridesControllerSpec extends SpecBase {
         Future.successful(
           CurrentOverrides(
             systemDate = None,
-            reportingWindow = Some(LocalDate.parse("2026-06-06") -> LocalDate.parse("2026-06-19"))
+            reportingWindow = Some(windowStart -> windowEnd)
           )
         )
       )
-      val application = applicationBuilder()
-        .configure("application.router" -> "testOnlyDoNotUseInAppConf.Routes")
-        .overrides(bind[TestOnlyReportingOverridesConnector].toInstance(connector))
-        .build()
+      val application = applicationWithConnector(connector)
 
       running(application) {
-        val result = route(
-          application,
-          FakeRequest(GET, s"$registrationFrontendRoutePrefix/test-only/reporting-overrides")
-        ).value
+        val result = route(application, FakeRequest(GET, overridesPath)).value
 
         status(result) mustBe OK
         val html = contentAsString(result)
-        inputValue(html, "reportingWindowStart.day") mustBe "6"
-        inputValue(html, "reportingWindowEnd.day") mustBe "19"
-        inputValue(html, "systemDate.day") mustBe empty
-        inputValue(html, "systemDate.month") mustBe empty
-        inputValue(html, "systemDate.year") mustBe empty
+        inputValue(html, windowStartDayField) mustBe windowStartDay
+        inputValue(html, windowEndDayField) mustBe windowEndDay
+        inputValue(html, systemDateDayField) mustBe empty
+        inputValue(html, systemDateMonthField) mustBe empty
+        inputValue(html, systemDateYearField) mustBe empty
+      }
+    }
+
+    "must show a clock override even when there is no reporting-window override" in {
+      val connector   = mock[TestOnlyReportingOverridesConnector]
+      when(connector.get(eqTo(testZReference))(any())).thenReturn(
+        Future.successful(CurrentOverrides(systemDate = Some(systemDate), reportingWindow = None))
+      )
+      val application = applicationWithConnector(connector)
+
+      running(application) {
+        val result = route(application, FakeRequest(GET, overridesPath)).value
+
+        status(result) mustBe OK
+        val html = contentAsString(result)
+        inputValue(html, windowStartDayField) mustBe empty
+        inputValue(html, windowEndDayField) mustBe empty
+        inputValue(html, systemDateDayField) mustBe systemDateDay
+        inputValue(html, systemDateMonthField) mustBe monthValue
+        inputValue(html, systemDateYearField) mustBe yearValue
       }
     }
 
     "must reset the clock override when submitted with an empty system date" in {
       val connector   = mock[TestOnlyReportingOverridesConnector]
-      val overrides   = TestOnlyReportingOverrides(
-        LocalDate.parse("2026-06-06"),
-        LocalDate.parse("2026-06-19"),
-        None
-      )
+      val overrides   = TestOnlyReportingOverrides(windowStart, windowEnd, None)
       when(connector.set(eqTo(testZReference), eqTo(overrides))(any())).thenReturn(Future.successful(()))
-      val application = applicationBuilder()
-        .configure("application.router" -> "testOnlyDoNotUseInAppConf.Routes")
-        .overrides(bind[TestOnlyReportingOverridesConnector].toInstance(connector))
-        .build()
+      val application = applicationWithConnector(connector)
 
       running(application) {
         val result = route(
           application,
-          FakeRequest(POST, s"$registrationFrontendRoutePrefix/test-only/reporting-overrides")
+          FakeRequest(POST, overridesPath)
             .withFormUrlEncodedBody(
-              "reportingWindowStart.day"   -> "6",
-              "reportingWindowStart.month" -> "6",
-              "reportingWindowStart.year"  -> "2026",
-              "reportingWindowEnd.day"     -> "19",
-              "reportingWindowEnd.month"   -> "6",
-              "reportingWindowEnd.year"    -> "2026",
-              "systemDate.day"             -> "",
-              "systemDate.month"           -> "",
-              "systemDate.year"            -> ""
+              windowStartDayField   -> windowStartDay,
+              windowStartMonthField -> monthValue,
+              windowStartYearField  -> yearValue,
+              windowEndDayField     -> windowEndDay,
+              windowEndMonthField   -> monthValue,
+              windowEndYearField    -> yearValue,
+              systemDateDayField    -> emptyFieldValue,
+              systemDateMonthField  -> emptyFieldValue,
+              systemDateYearField   -> emptyFieldValue
             )
         ).value
 
@@ -133,10 +164,58 @@ class TestOnlyReportingOverridesControllerSpec extends SpecBase {
         verify(connector).set(eqTo(testZReference), eqTo(overrides))(any())
       }
     }
+
+    "must show a validation error and leave the overrides unchanged when the start is after the end" in {
+      val connector   = mock[TestOnlyReportingOverridesConnector]
+      val application = applicationWithConnector(connector)
+
+      running(application) {
+        val request = FakeRequest(POST, overridesPath).withFormUrlEncodedBody(
+          windowStartDayField   -> "20",
+          windowStartMonthField -> monthValue,
+          windowStartYearField  -> yearValue,
+          windowEndDayField     -> windowEndDay,
+          windowEndMonthField   -> monthValue,
+          windowEndYearField    -> yearValue
+        )
+        val result  = route(application, request).value
+
+        status(result) mustBe BAD_REQUEST
+        contentAsString(result) must include(messages(application)("testOnly.reportingOverrides.window.invalid"))
+        verifyNoInteractions(connector)
+      }
+    }
+
+    "must clear overrides for the authenticated ZReference and redirect back to the form" in {
+      val connector   = mock[TestOnlyReportingOverridesConnector]
+      when(connector.reset(eqTo(testZReference))(any())).thenReturn(Future.successful(()))
+      val application = applicationWithConnector(connector)
+
+      running(application) {
+        val result = route(application, FakeRequest(POST, resetPath)).value
+
+        status(result) mustBe SEE_OTHER
+        redirectLocation(result).value mustBe overridesPath
+        verify(connector).reset(eqTo(testZReference))(any())
+      }
+    }
+
+    "must return InternalServerError when the backend cannot reset the overrides" in {
+      val connector   = mock[TestOnlyReportingOverridesConnector]
+      when(connector.reset(eqTo(testZReference))(any())).thenReturn(Future.failed(new RuntimeException("failed")))
+      val application = applicationWithConnector(connector)
+
+      running(application) {
+        val result = route(application, FakeRequest(POST, resetPath)).value
+
+        status(result) mustBe INTERNAL_SERVER_ERROR
+        redirectLocation(result) mustBe None
+      }
+    }
   }
 
   private def inputValue(html: String, name: String): String = {
     val input = """<input[^>]*>""".r.findAllIn(html).find(_.contains(s"name=\"$name\"")).value
-    """value="([^"]*)""".r.findFirstMatchIn(input).map(_.group(1)).getOrElse("")
+    """value="([^"]*)""".r.findFirstMatchIn(input).map(_.group(1)).getOrElse(emptyFieldValue)
   }
 }

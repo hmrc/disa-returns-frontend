@@ -17,26 +17,13 @@
 package connectors
 
 import base.ISpecBase
-import com.github.tomakehurst.wiremock.client.WireMock._
-import play.api.Application
-import play.api.inject.guice.GuiceApplicationBuilder
-import play.api.test.Helpers.running
+import com.github.tomakehurst.wiremock.client.WireMock.*
 import play.api.libs.json.JsResultException
-import uk.gov.hmrc.http.{Authorization, HeaderCarrier, UpstreamErrorResponse}
+import uk.gov.hmrc.http.*
 
 class DisaAccountConnectorISpec extends ISpecBase {
 
-  private def application: Application =
-    new GuiceApplicationBuilder()
-      .configure(
-        "microservice.services.disa-account.protocol" -> "http",
-        "microservice.services.disa-account.host"     -> "localhost",
-        "microservice.services.disa-account.port"     -> wireMockServer.port()
-      )
-      .build()
-
-  private def appConnector(app: Application): DisaAccountConnector =
-    app.injector.instanceOf[DisaAccountConnector]
+  private lazy val connector = inject[DisaAccountConnector]
 
   private val registrationPath = s"/disa-account/registration/$testZReference"
 
@@ -50,11 +37,8 @@ class DisaAccountConnectorISpec extends ISpecBase {
           .willReturn(okJson(s"""{"zReference":"$testZReference"}"""))
       )
 
-      val app = application
-      running(app) {
-        val hc = HeaderCarrier(authorization = Some(Authorization("Bearer agent-token")))
-        appConnector(app).getAgentZReference()(hc).futureValue mustBe Some(testZReference)
-      }
+      val hc = HeaderCarrier(authorization = Some(Authorization("Bearer agent-token")))
+      connector.getAgentZReference()(hc).futureValue mustBe Some(testZReference)
       wireMockServer.verify(1, getRequestedFor(urlEqualTo(preferencesPath)))
     }
 
@@ -62,47 +46,32 @@ class DisaAccountConnectorISpec extends ISpecBase {
       .foreach { body =>
         s"must return None for an absent reference in $body" in {
           wireMockServer.stubFor(get(urlEqualTo(preferencesPath)).willReturn(okJson(body)))
-          val app = application
-          running(app) {
-            appConnector(app).getAgentZReference()(HeaderCarrier()).futureValue mustBe None
-          }
+          connector.getAgentZReference()(HeaderCarrier()).futureValue mustBe None
         }
       }
 
     "must return None when preferences do not exist or have expired" in {
       wireMockServer.stubFor(get(urlEqualTo(preferencesPath)).willReturn(notFound()))
-      val app = application
-      running(app) {
-        appConnector(app).getAgentZReference()(HeaderCarrier()).futureValue mustBe None
-      }
+      connector.getAgentZReference()(HeaderCarrier()).futureValue mustBe None
     }
 
     Seq(400, 401, 403, 500, 503).foreach { status =>
       s"must preserve upstream status $status" in {
         wireMockServer.stubFor(get(urlEqualTo(preferencesPath)).willReturn(aResponse().withStatus(status)))
-        val app = application
-        running(app) {
-          val error = appConnector(app).getAgentZReference()(HeaderCarrier()).failed.futureValue
-          error mustBe an[UpstreamErrorResponse]
-          error.asInstanceOf[UpstreamErrorResponse].statusCode mustBe status
-        }
+        val error = connector.getAgentZReference()(HeaderCarrier()).failed.futureValue
+        error mustBe an[UpstreamErrorResponse]
+        error.asInstanceOf[UpstreamErrorResponse].statusCode mustBe status
       }
     }
 
     "must fail when the reference has an invalid type" in {
       wireMockServer.stubFor(get(urlEqualTo(preferencesPath)).willReturn(okJson("""{"zReference":123}""")))
-      val app = application
-      running(app) {
-        appConnector(app).getAgentZReference()(HeaderCarrier()).failed.futureValue mustBe a[JsResultException]
-      }
+      connector.getAgentZReference()(HeaderCarrier()).failed.futureValue mustBe a[JsResultException]
     }
 
     "must fail when the response is not JSON" in {
       wireMockServer.stubFor(get(urlEqualTo(preferencesPath)).willReturn(ok("invalid JSON")))
-      val app = application
-      running(app) {
-        appConnector(app).getAgentZReference()(HeaderCarrier()).failed.futureValue mustBe a[Exception]
-      }
+      connector.getAgentZReference()(HeaderCarrier()).failed.futureValue mustBe a[Exception]
     }
   }
 
@@ -128,10 +97,7 @@ class DisaAccountConnectorISpec extends ISpecBase {
           )
       )
 
-      val app = application
-      running(app) {
-        appConnector(app).getCompanyName(testZReference)(HeaderCarrier()).futureValue mustBe Some(testCompanyName)
-      }
+      connector.getCompanyName(testZReference)(HeaderCarrier()).futureValue mustBe Some(testCompanyName)
 
       wireMockServer.verify(1, getRequestedFor(urlEqualTo(registrationPath)))
     }
@@ -142,10 +108,7 @@ class DisaAccountConnectorISpec extends ISpecBase {
           .willReturn(okJson(s"""{"groupId": "$testGroupId", "isaProductsChangeUnderReview": false}"""))
       )
 
-      val app = application
-      running(app) {
-        appConnector(app).getCompanyName(testZReference)(HeaderCarrier()).futureValue mustBe None
-      }
+      connector.getCompanyName(testZReference)(HeaderCarrier()).futureValue mustBe None
     }
 
     "must return None when no registration details are found" in {
@@ -154,10 +117,7 @@ class DisaAccountConnectorISpec extends ISpecBase {
           .willReturn(notFound())
       )
 
-      val app = application
-      running(app) {
-        appConnector(app).getCompanyName(testZReference)(HeaderCarrier()).futureValue mustBe None
-      }
+      connector.getCompanyName(testZReference)(HeaderCarrier()).futureValue mustBe None
     }
 
     "must fail with an UpstreamErrorResponse for any other status" in {
@@ -166,13 +126,10 @@ class DisaAccountConnectorISpec extends ISpecBase {
           .willReturn(serverError())
       )
 
-      val app = application
-      running(app) {
-        val error = appConnector(app).getCompanyName(testZReference)(HeaderCarrier()).failed.futureValue
+      val error = connector.getCompanyName(testZReference)(HeaderCarrier()).failed.futureValue
 
-        error mustBe an[UpstreamErrorResponse]
-        error.asInstanceOf[UpstreamErrorResponse].statusCode mustBe 500
-      }
+      error mustBe an[UpstreamErrorResponse]
+      error.asInstanceOf[UpstreamErrorResponse].statusCode mustBe 500
     }
   }
 }
