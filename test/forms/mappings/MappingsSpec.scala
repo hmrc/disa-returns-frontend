@@ -39,7 +39,7 @@ object MappingsSpec {
 
 class MappingsSpec extends AnyFreeSpec with Matchers with OptionValues with Mappings {
 
-  import MappingsSpec._
+  import MappingsSpec.*
 
   "text" - {
 
@@ -128,6 +128,16 @@ class MappingsSpec extends AnyFreeSpec with Matchers with OptionValues with Mapp
     "must bind a valid integer" in {
       val result = testForm.bind(Map("value" -> "1"))
       result.get mustEqual 1
+    }
+
+    "must use the whole-number error for a decimal" in {
+      val result = testForm.bind(Map("value" -> "-1.5"))
+      result.errors must contain only FormError("value", "error.wholeNumber")
+    }
+
+    "must reject integers outside the supported range" in {
+      val result = testForm.bind(Map("value" -> "2,147,483,648"))
+      result.errors must contain only FormError("value", "error.nonNumeric")
     }
 
     "must not bind an empty value" in {

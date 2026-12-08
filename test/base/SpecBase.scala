@@ -19,10 +19,12 @@ package base
 import config.FrontendAppConfig
 import controllers.actions.*
 import models.{MonthlyReturn, ReportingContext}
+import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.when
 import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.must.Matchers
-import org.scalatest.{EitherValues, OptionValues, TryValues}
+import org.scalatest.{TestData as _, *}
 import org.scalatestplus.mockito.MockitoSugar.mock
 import play.api.Application
 import play.api.i18n.{Messages, MessagesApi}
@@ -31,7 +33,7 @@ import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.test.FakeRequest
 import play.api.test.Helpers.stubControllerComponents
 import services.ReportingContextSource
-import uk.gov.hmrc.http.HeaderCarrier
+import uk.gov.hmrc.http.*
 import uk.gov.hmrc.http.client.{HttpClientV2, RequestBuilder}
 
 import java.time.LocalDate
@@ -56,6 +58,17 @@ trait SpecBase
       Future.successful(
         ReportingContext(LocalDate.now(testReportingWindowClock), reportingWindowOpen = true)
       )
+  }
+
+  protected trait HttpClientTestSetup {
+    val httpClient: HttpClientV2       = mock[HttpClientV2]
+    val requestBuilder: RequestBuilder = mock[RequestBuilder]
+
+    def respondWith(method: String, url: String, response: HttpResponse): Unit =
+      when(requestBuilder.execute[Any](any(), any())).thenAnswer { invocation =>
+        val reads = invocation.getArgument[HttpReads[Any]](0)
+        Future(reads.read(method, url, response))
+      }
   }
 
   def messages(app: Application): Messages = app.injector.instanceOf[MessagesApi].preferred(FakeRequest())

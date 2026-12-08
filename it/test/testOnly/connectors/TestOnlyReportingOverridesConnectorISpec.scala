@@ -18,25 +18,15 @@ package testOnly.connectors
 
 import base.ISpecBase
 import com.github.tomakehurst.wiremock.client.WireMock.*
-import play.api.Application
-import play.api.inject.guice.GuiceApplicationBuilder
-import play.api.test.Helpers.running
 import testOnly.forms.TestOnlyReportingOverrides
 import uk.gov.hmrc.http.HeaderCarrier
 
 import java.time.LocalDate
 
 class TestOnlyReportingOverridesConnectorISpec extends ISpecBase {
-  private val path = s"/disa-returns-backend/test-only/overrides/$testZReference"
+  private lazy val connector = inject[TestOnlyReportingOverridesConnector]
 
-  private def application: Application =
-    new GuiceApplicationBuilder()
-      .configure(
-        "microservice.services.disa-returns-backend.protocol" -> "http",
-        "microservice.services.disa-returns-backend.host"     -> "localhost",
-        "microservice.services.disa-returns-backend.port"     -> wireMockServer.port()
-      )
-      .build()
+  private val path = s"/disa-returns-backend/test-only/overrides/$testZReference"
 
   "TestOnlyReportingOverridesConnector.get" - {
     "must get the typed aggregate overrides exactly once" in {
@@ -48,19 +38,13 @@ class TestOnlyReportingOverridesConnectorISpec extends ISpecBase {
         )
       )
 
-      val app = application
-      running(app) {
-        val current = app.injector
-          .instanceOf[TestOnlyReportingOverridesConnector]
-          .get(testZReference)(HeaderCarrier())
-          .futureValue
+      val current = connector.get(testZReference)(HeaderCarrier()).futureValue
 
-        current.systemDate mustBe Some(LocalDate.parse("2026-06-17"))
-        current.reportingWindow mustBe Some(
-          LocalDate.parse("2026-06-06") -> LocalDate.parse("2026-06-19")
-        )
-        wireMockServer.verify(1, getRequestedFor(urlEqualTo(path)))
-      }
+      current.systemDate mustBe Some(LocalDate.parse("2026-06-17"))
+      current.reportingWindow mustBe Some(
+        LocalDate.parse("2026-06-06") -> LocalDate.parse("2026-06-19")
+      )
+      wireMockServer.verify(1, getRequestedFor(urlEqualTo(path)))
     }
 
     "must map null clock and reporting-window overrides to None" in {
@@ -72,16 +56,10 @@ class TestOnlyReportingOverridesConnectorISpec extends ISpecBase {
         )
       )
 
-      val app = application
-      running(app) {
-        val current = app.injector
-          .instanceOf[TestOnlyReportingOverridesConnector]
-          .get(testZReference)(HeaderCarrier())
-          .futureValue
+      val current = connector.get(testZReference)(HeaderCarrier()).futureValue
 
-        current.systemDate mustBe None
-        current.reportingWindow mustBe None
-      }
+      current.systemDate mustBe None
+      current.reportingWindow mustBe None
     }
   }
 
@@ -100,22 +78,16 @@ class TestOnlyReportingOverridesConnectorISpec extends ISpecBase {
         Some(LocalDate.parse("2026-06-17"))
       )
 
-      val app = application
-      running(app) {
-        app.injector
-          .instanceOf[TestOnlyReportingOverridesConnector]
-          .set(testZReference, overrides)(HeaderCarrier())
-          .futureValue
+      connector.set(testZReference, overrides)(HeaderCarrier()).futureValue
 
-        wireMockServer.verify(
-          1,
-          putRequestedFor(urlEqualTo(path)).withRequestBody(
-            equalToJson(
-              """{"clock":{"date":"2026-06-17"},"reportingWindow":{"startDate":"2026-06-06T00:00:00Z","endDate":"2026-06-19T23:59:59.999999999Z"}}"""
-            )
+      wireMockServer.verify(
+        1,
+        putRequestedFor(urlEqualTo(path)).withRequestBody(
+          equalToJson(
+            """{"clock":{"date":"2026-06-17"},"reportingWindow":{"startDate":"2026-06-06T00:00:00Z","endDate":"2026-06-19T23:59:59.999999999Z"}}"""
           )
         )
-      }
+      )
     }
 
     "must send a null clock when the optional system date is empty" in {
@@ -132,22 +104,16 @@ class TestOnlyReportingOverridesConnectorISpec extends ISpecBase {
         None
       )
 
-      val app = application
-      running(app) {
-        app.injector
-          .instanceOf[TestOnlyReportingOverridesConnector]
-          .set(testZReference, overrides)(HeaderCarrier())
-          .futureValue
+      connector.set(testZReference, overrides)(HeaderCarrier()).futureValue
 
-        wireMockServer.verify(
-          1,
-          putRequestedFor(urlEqualTo(path)).withRequestBody(
-            equalToJson(
-              """{"clock":null,"reportingWindow":{"startDate":"2026-06-06T00:00:00Z","endDate":"2026-06-19T23:59:59.999999999Z"}}"""
-            )
+      wireMockServer.verify(
+        1,
+        putRequestedFor(urlEqualTo(path)).withRequestBody(
+          equalToJson(
+            """{"clock":null,"reportingWindow":{"startDate":"2026-06-06T00:00:00Z","endDate":"2026-06-19T23:59:59.999999999Z"}}"""
           )
         )
-      }
+      )
     }
   }
 
@@ -159,15 +125,9 @@ class TestOnlyReportingOverridesConnectorISpec extends ISpecBase {
         )
       )
 
-      val app = application
-      running(app) {
-        app.injector
-          .instanceOf[TestOnlyReportingOverridesConnector]
-          .reset(testZReference)(HeaderCarrier())
-          .futureValue
+      connector.reset(testZReference)(HeaderCarrier()).futureValue
 
-        wireMockServer.verify(1, deleteRequestedFor(urlEqualTo(path)))
-      }
+      wireMockServer.verify(1, deleteRequestedFor(urlEqualTo(path)))
     }
   }
 }

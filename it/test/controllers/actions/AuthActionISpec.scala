@@ -17,20 +17,19 @@
 package controllers.actions
 
 import base.ISpecBase
-import com.github.tomakehurst.wiremock.client.WireMock.{status => _, *}
+import com.github.tomakehurst.wiremock.client.WireMock.{status as _, *}
 import config.FrontendAppConfig
 import controllers.routes
 import models.{ReportingContext, UserDetails}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{verifyNoInteractions, when}
 import play.api.inject.bind
-import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.{JsObject, Json}
 import play.api.mvc.Results
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import services.ReportingContextSource
-import uk.gov.hmrc.http.{HeaderCarrier, SessionKeys, UpstreamErrorResponse}
+import uk.gov.hmrc.http.*
 import utils.Constants.delegatedAuthRule
 
 import java.time.LocalDate
@@ -99,23 +98,19 @@ class AuthActionISpec extends ISpecBase {
   private def withAction(enabled: Boolean = true)(
     test: (AuthenticatedIdentifierAction, ReportingContextSource, FrontendAppConfig) => Unit
   ): Unit = {
-    val source = mock[ReportingContextSource]
+    val source      = mock[ReportingContextSource]
     when(source.get(any[String])(any[HeaderCarrier]))
       .thenReturn(Future.successful(ReportingContext(LocalDate.parse("2026-06-17"), reportingWindowOpen = true)))
-    val app    = new GuiceApplicationBuilder()
-      .configure(
-        "microservice.services.auth.protocol"         -> "http",
-        "microservice.services.auth.host"             -> "localhost",
-        "microservice.services.auth.port"             -> wireMockServer.port(),
-        "microservice.services.disa-account.protocol" -> "http",
-        "microservice.services.disa-account.host"     -> "localhost",
-        "microservice.services.disa-account.port"     -> wireMockServer.port(),
-        "features.agent-authentication-enabled"       -> enabled
-      )
+    val application = applicationBuilder
+      .configure("features.agent-authentication-enabled" -> enabled)
       .overrides(bind[ReportingContextSource].toInstance(source))
       .build()
-    running(app) {
-      test(app.injector.instanceOf[AuthenticatedIdentifierAction], source, app.injector.instanceOf[FrontendAppConfig])
+    running(application) {
+      test(
+        application.injector.instanceOf[AuthenticatedIdentifierAction],
+        source,
+        application.injector.instanceOf[FrontendAppConfig]
+      )
     }
   }
 

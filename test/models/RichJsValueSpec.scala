@@ -22,7 +22,7 @@ import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
 import org.scalatest.OptionValues
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.must.Matchers
-import play.api.libs.json._
+import play.api.libs.json.*
 
 class RichJsValueSpec
     extends AnyFreeSpec
@@ -30,6 +30,28 @@ class RichJsValueSpec
     with ScalaCheckPropertyChecks
     with OptionValues
     with ModelGenerators {
+
+  private val reportKey      = "report"
+  private val fileKey        = "file"
+  private val periodKey      = "period"
+  private val reportPeriod   = "February"
+  private val newFileName    = "new.csv"
+  private val returnFileName = "return.csv"
+
+  private val foo = "foo"
+  private val bar = "bar"
+  private val baz = "baz"
+
+  private val firstArrayKey   = "key"
+  private val secondArrayKey  = "key2"
+  private val firstElement    = Json.toJson(1)
+  private val secondElement   = Json.toJson(2)
+  private val twoElementArray = Json.arr(firstElement, secondElement)
+
+  private val emptyPathTestName          = "must return an error if the path is empty"
+  private val emptyPathError             = JsError("path cannot be empty")
+  private val nestedRecursiveSearchError = JsError("recursive search is not supported")
+  private val missingValueError          = JsError("cannot find value at path")
 
   implicit def dontShrink[A]: Shrink[A] = Shrink.shrinkAny
 
@@ -42,13 +64,30 @@ class RichJsValueSpec
       acc + (key -> Json.toJson[B](value))
     }
 
+  "RichJsObject" - {
+    "must set or remove a nested field without changing its siblings" in {
+      val value = Json.obj(reportKey -> Json.obj(fileKey -> "old.csv", periodKey -> reportPeriod))
+      val path  = JsPath \ reportKey \ fileKey
+
+      value.setObject(path, JsString(newFileName)) mustEqual JsSuccess(
+        Json.obj(reportKey -> Json.obj(fileKey -> newFileName, periodKey -> reportPeriod))
+      )
+      value.removeObject(path) mustEqual JsSuccess(Json.obj(reportKey -> Json.obj(periodKey -> reportPeriod)))
+    }
+  }
+
   "set" - {
 
-    "must return an error if the path is empty" in {
+    emptyPathTestName in {
 
       val value = Json.obj()
 
-      value.set(JsPath, Json.obj()) mustEqual JsError("path cannot be empty")
+      value.set(JsPath, Json.obj()) mustEqual emptyPathError
+    }
+
+    "must reject recursive search as a write path" in {
+      Json.obj().set(JsPath \\ fileKey, JsString(returnFileName)) mustEqual JsError("recursive search not supported")
+      Json.obj().set(JsPath \ reportKey \\ fileKey, JsString(returnFileName)) mustEqual nestedRecursiveSearchError
     }
 
     "must set a value on a JsObject" in {
@@ -74,14 +113,14 @@ class RichJsValueSpec
     "must set a nested value on a JsObject" in {
 
       val value = Json.obj(
-        "foo" -> Json.obj()
+        foo -> Json.obj()
       )
 
-      val path = JsPath \ "foo" \ "bar"
+      val path = JsPath \ foo \ bar
 
-      value.set(path, JsString("baz")).asOpt.value mustEqual Json.obj(
-        "foo" -> Json.obj(
-          "bar" -> "baz"
+      value.set(path, JsString(baz)).asOpt.value mustEqual Json.obj(
+        foo -> Json.obj(
+          bar -> baz
         )
       )
     }
@@ -121,11 +160,11 @@ class RichJsValueSpec
 
     "must set a nested value on a JsArray" in {
 
-      val value = Json.arr(Json.arr("foo"))
+      val value = Json.arr(Json.arr(foo))
 
       val path = JsPath \ 0 \ 0
 
-      value.set(path, JsString("bar")).asOpt.value mustEqual Json.arr(Json.arr("bar"))
+      value.set(path, JsString(bar)).asOpt.value mustEqual Json.arr(Json.arr(bar))
     }
 
     "must change the value of an existing key" in {
@@ -149,9 +188,9 @@ class RichJsValueSpec
 
       val value = Json.arr()
 
-      val path = JsPath \ "foo"
+      val path = JsPath \ foo
 
-      value.set(path, JsString("bar")) mustEqual JsError(s"cannot set a key on $value")
+      value.set(path, JsString(bar)) mustEqual JsError(s"cannot set a key on $value")
     }
 
     "must return an error when trying to set an index on a non-JsArray" in {
@@ -160,7 +199,7 @@ class RichJsValueSpec
 
       val path = JsPath \ 0
 
-      value.set(path, JsString("bar")) mustEqual JsError(s"cannot set an index on $value")
+      value.set(path, JsString(bar)) mustEqual JsError(s"cannot set an index on $value")
     }
 
     "must return an error when trying to set an index other than zero on an empty array" in {
@@ -169,27 +208,27 @@ class RichJsValueSpec
 
       val path = JsPath \ 1
 
-      value.set(path, JsString("bar")) mustEqual JsError("array index out of bounds: 1, []")
+      value.set(path, JsString(bar)) mustEqual JsError("array index out of bounds: 1, []")
     }
 
     "must return an error when trying to set an index out of bounds" in {
 
-      val value = Json.arr("bar", "baz")
+      val value = Json.arr(bar, baz)
 
       val path = JsPath \ 3
 
-      value.set(path, JsString("fork")) mustEqual JsError("array index out of bounds: 3, [\"bar\",\"baz\"]")
+      value.set(path, JsString("fork")) mustEqual JsError(s"""array index out of bounds: 3, ["$bar","$baz"]""")
     }
 
     "must set into an array which does not exist" in {
 
       val value = Json.obj()
 
-      val path = JsPath \ "foo" \ 0
+      val path = JsPath \ foo \ 0
 
-      value.set(path, JsString("bar")) mustEqual JsSuccess(
+      value.set(path, JsString(bar)) mustEqual JsSuccess(
         Json.obj(
-          "foo" -> Json.arr("bar")
+          foo -> Json.arr(bar)
         )
       )
     }
@@ -198,12 +237,12 @@ class RichJsValueSpec
 
       val value = Json.obj()
 
-      val path = JsPath \ "foo" \ "bar"
+      val path = JsPath \ foo \ bar
 
-      value.set(path, JsString("baz")) mustEqual JsSuccess(
+      value.set(path, JsString(baz)) mustEqual JsSuccess(
         Json.obj(
-          "foo" -> Json.obj(
-            "bar" -> "baz"
+          foo -> Json.obj(
+            bar -> baz
           )
         )
       )
@@ -213,14 +252,14 @@ class RichJsValueSpec
 
       val value = Json.obj()
 
-      val path = JsPath \ "foo" \ 0 \ "bar" \ 0
+      val path = JsPath \ foo \ 0 \ bar \ 0
 
-      value.set(path, JsString("baz")) mustEqual JsSuccess(
+      value.set(path, JsString(baz)) mustEqual JsSuccess(
         Json.obj(
-          "foo" -> Json.arr(
+          foo -> Json.arr(
             Json.obj(
-              "bar" -> Json.arr(
-                "baz"
+              bar -> Json.arr(
+                baz
               )
             )
           )
@@ -230,11 +269,32 @@ class RichJsValueSpec
   }
 
   "remove" - {
-    "must return an error if the path is empty" in {
+    emptyPathTestName in {
 
       val value = Json.obj()
 
-      value.set(JsPath, Json.obj()) mustEqual JsError("path cannot be empty")
+      value.remove(JsPath) mustEqual emptyPathError
+    }
+
+    "must reject a key on an array" in {
+      Json.arr(returnFileName).remove(JsPath \ fileKey) mustEqual
+        JsError(s"""cannot remove a key on ["$returnFileName"]""")
+    }
+
+    "must reject an index outside the array" in {
+      Json.arr(returnFileName).remove(JsPath \ 1) mustEqual
+        JsError(s"""array index out of bounds: 1, ["$returnFileName"]""")
+    }
+
+    "must report missing nested values without creating a parent object or array" in {
+      val value = Json.obj()
+
+      value.remove(JsPath \ reportKey \ fileKey) mustEqual missingValueError
+      value.remove(JsPath \ "files" \ 0) mustEqual JsError("array index out of bounds: 0, []")
+    }
+
+    "must reject recursive search under a missing parent" in {
+      Json.obj().remove(JsPath \ reportKey \\ fileKey) mustEqual nestedRecursiveSearchError
     }
 
     "must return an error if the path does not contain a value" in {
@@ -250,7 +310,7 @@ class RichJsValueSpec
 
         val path = JsPath \ pathKey
 
-        value.remove(path) mustEqual JsError("cannot find value at path")
+        value.remove(path) mustEqual missingValueError
 
       }
 
@@ -308,14 +368,14 @@ class RichJsValueSpec
     "remove a value from one of many arrays" in {
 
       val input = Json.obj(
-        "key"  -> JsArray(Seq(Json.toJson(1), Json.toJson(2))),
-        "key2" -> JsArray(Seq(Json.toJson(1), Json.toJson(2)))
+        firstArrayKey  -> twoElementArray,
+        secondArrayKey -> twoElementArray
       )
 
-      val path = JsPath \ "key" \ 0
+      val path = JsPath \ firstArrayKey \ 0
 
       input.remove(path) mustBe JsSuccess(
-        Json.obj("key" -> JsArray(Seq(Json.toJson(2))), "key2" -> JsArray(Seq(Json.toJson(1), Json.toJson(2))))
+        Json.obj(firstArrayKey -> Json.arr(secondElement), secondArrayKey -> twoElementArray)
       )
     }
   }
@@ -323,32 +383,32 @@ class RichJsValueSpec
   "remove a value when there are nested arrays" in {
 
     val input = Json.obj(
-      "key"  -> JsArray(Seq(JsArray(Seq(Json.toJson(1), Json.toJson(2))), Json.toJson(2))),
-      "key2" -> JsArray(Seq(Json.toJson(1), Json.toJson(2)))
+      firstArrayKey  -> Json.arr(twoElementArray, secondElement),
+      secondArrayKey -> twoElementArray
     )
 
-    val path = JsPath \ "key" \ 0 \ 0
+    val path = JsPath \ firstArrayKey \ 0 \ 0
 
     input.remove(path) mustBe JsSuccess(
       Json.obj(
-        "key"  -> JsArray(Seq(JsArray(Seq(Json.toJson(2))), Json.toJson(2))),
-        "key2" -> JsArray(Seq(Json.toJson(1), Json.toJson(2)))
+        firstArrayKey  -> Json.arr(Json.arr(secondElement), secondElement),
+        secondArrayKey -> twoElementArray
       )
     )
   }
 
   "remove the value if the last value is deleted from an array" in {
     val input = Json.obj(
-      "key"  -> JsArray(Seq(Json.toJson(1))),
-      "key2" -> JsArray(Seq(Json.toJson(1), Json.toJson(2)))
+      firstArrayKey  -> Json.arr(firstElement),
+      secondArrayKey -> twoElementArray
     )
 
-    val path = JsPath \ "key" \ 0
+    val path = JsPath \ firstArrayKey \ 0
 
     input.remove(path) mustBe JsSuccess(
       Json.obj(
-        "key"  -> JsArray(),
-        "key2" -> JsArray(Seq(Json.toJson(1), Json.toJson(2)))
+        firstArrayKey  -> Json.arr(),
+        secondArrayKey -> twoElementArray
       )
     )
   }

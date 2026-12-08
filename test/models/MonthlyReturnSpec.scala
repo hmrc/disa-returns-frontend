@@ -17,11 +17,19 @@
 package models
 
 import base.SpecBase
-import play.api.libs.json.{JsSuccess, Json}
+import play.api.libs.json.*
 
 import java.time.Instant
 
 class MonthlyReturnSpec extends SpecBase {
+
+  private val inlineError    = InlineError(5, Seq("E001", "E004"))
+  private val validationJson = Json.obj(
+    "rowsValidated"    -> 8,
+    "validationErrors" -> 2,
+    "status"           -> "ValidationFailed",
+    "inlineErrors"     -> Json.arr(Json.obj("rowNumber" -> 5, "errorCodes" -> Json.arr("E001", "E004")))
+  )
 
   "MonthlyReturn" - {
 
@@ -49,6 +57,14 @@ class MonthlyReturnSpec extends SpecBase {
       json.validate[MonthlyReturn] mustEqual JsSuccess(
         MonthlyReturn(testSubmissionId, nilReturn = true)
       )
+    }
+
+    Seq(JsString("not-a-uuid"), JsNumber(123)).foreach { submissionId =>
+      s"must reject an invalid submission ID ($submissionId)" in {
+        val json = Json.obj("submissionId" -> submissionId, "nilReturn" -> true)
+
+        json.validate[MonthlyReturn] mustEqual JsError(JsPath \ "submissionId", "error.expected.uuid")
+      }
     }
 
     "must read successful file upload details returned by the backend" in {
@@ -93,6 +109,96 @@ class MonthlyReturnSpec extends SpecBase {
           declaredOn = Some(Instant.parse("2026-03-15T12:03:00Z"))
         )
       )
+    }
+
+    "must preserve inline validation errors in a monthly return's JSON" in {
+      val json          = Json.obj(
+        "submissionId" -> testSubmissionId.toString,
+        "nilReturn"    -> false,
+        "fileUploads"  -> Json.arr(
+          Json.obj(
+            "reference"         -> "invalid-upload",
+            "status"            -> "VALIDATION_FAILURE",
+            "fileUploadDetails" -> Json.obj("fileName" -> "return.csv", "validation" -> validationJson)
+          )
+        )
+      )
+      val validation    = ValidationResult(8, 2, FileUploadValidationStatus.ValidationFailed, Seq(inlineError))
+      val upload        = FileUpload(
+        "invalid-upload",
+        FileUploadStatus.ValidationFailure,
+        Some(FileUploadDetails("return.csv", Some(validation)))
+      )
+      val monthlyReturn = emptyMonthlyReturn.copy(fileUploads = Seq(upload))
+
+      json.validate[MonthlyReturn] mustEqual JsSuccess(monthlyReturn)
+      Json.toJson(monthlyReturn) mustEqual json
+    }
+  }
+
+  "ValidationResult" - {
+    "must default omitted inline errors to an empty list while preserving an invalid-file reason" in {
+      val json     = Json.obj(
+        "rowsValidated"     -> 0,
+        "validationErrors"  -> 0,
+        "status"            -> "InvalidFile",
+        "invalidFileReason" -> "InvalidHeader"
+      )
+      val expected = ValidationResult(
+        rowsValidated = 0,
+        validationErrors = 0,
+        status = FileUploadValidationStatus.InvalidFile,
+        invalidFileReason = Some(InvalidFileReason.InvalidHeader)
+      )
+
+      MonthlyReturn.validationResultFormat.reads(json) mustEqual JsSuccess(expected)
+      MonthlyReturn.validationResultFormat.writes(expected) mustEqual
+        json + ("inlineErrors" -> Json.arr())
+    }
+
+    "must report the field path when an inline error has a non-numeric row number" in {
+      val json = validationJson +
+        ("inlineErrors" -> Json.arr(Json.obj("rowNumber" -> "fifth", "errorCodes" -> Json.arr("E001"))))
+
+      val errors = MonthlyReturn.validationResultFormat.reads(json).asEither.left.value
+      errors.map(_._1) must contain(JsPath \ "inlineErrors" \ 0 \ "rowNumber")
+    }
+  }
+
+  "FileUpload" - {
+    "must preserve the quarantine reason when the backend has no file details" in {
+      val json   = Json.obj(
+        "reference"      -> "quarantined-upload",
+        "status"         -> "UPSCAN_QUARANTINE",
+        "failureMessage" -> "EncryptedDoc"
+      )
+      val upload = FileUpload(
+        "quarantined-upload",
+        FileUploadStatus.UpscanQuarantine,
+        failureMessage = Some("EncryptedDoc")
+      )
+
+      MonthlyReturn.fileUploadFormat.reads(json) mustEqual JsSuccess(upload)
+      MonthlyReturn.fileUploadFormat.writes(upload) mustEqual json
+    }
+
+    Seq(
+      Json.obj("fileUploadDetails" -> Json.obj("fileName" -> 42)) ->
+        (JsPath \ "fileUploadDetails" \ "fileName"),
+      Json.obj(
+        "fileUploadDetails" -> Json.obj(
+          "fileName"   -> "return.csv",
+          "validation" -> (validationJson + ("rowsValidated" -> JsString("eight")))
+        )
+      )                                                           -> (JsPath \ "fileUploadDetails" \ "validation" \ "rowsValidated"),
+      Json.obj("failureMessage" -> false)                         -> (JsPath \ "failureMessage")
+    ).foreach { case (invalidFields, errorPath) =>
+      s"must report invalid backend upload data at $errorPath" in {
+        val json = Json.obj("reference" -> "ref", "status" -> "VALIDATION_FAILURE") ++ invalidFields
+
+        val errors = MonthlyReturn.fileUploadFormat.reads(json).asEither.left.value
+        errors.map(_._1) must contain(errorPath)
+      }
     }
   }
 
@@ -151,12 +257,18 @@ class MonthlyReturnSpec extends SpecBase {
 
   "CreateMonthlyReturnResponse" - {
 
-    "must read the create response returned by the backend" in {
-      val json = Json.obj("submissionId" -> testSubmissionId)
+    "must read and write the backend submission ID as a UUID string" in {
+      val json     = Json.obj("submissionId" -> testSubmissionId.toString)
+      val response = CreateMonthlyReturnResponse(testSubmissionId)
 
-      json.validate[CreateMonthlyReturnResponse] mustEqual JsSuccess(
-        CreateMonthlyReturnResponse(testSubmissionId)
-      )
+      json.validate[CreateMonthlyReturnResponse] mustEqual JsSuccess(response)
+      Json.toJson(response) mustEqual json
+    }
+
+    "must reject a create response with an invalid submission ID" in {
+      val json = Json.obj("submissionId" -> "invalid-uuid")
+
+      json.validate[CreateMonthlyReturnResponse] mustEqual JsError(JsPath \ "submissionId", "error.expected.uuid")
     }
   }
 }

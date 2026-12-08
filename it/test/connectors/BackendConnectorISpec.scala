@@ -17,14 +17,13 @@
 package connectors
 
 import base.ISpecBase
-import com.github.tomakehurst.wiremock.client.WireMock._
-import models.MonthlyReturn
-import play.api.Application
-import play.api.inject.guice.GuiceApplicationBuilder
-import play.api.test.Helpers.running
+import com.github.tomakehurst.wiremock.client.WireMock.*
+import models.*
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 
 class BackendConnectorISpec extends ISpecBase {
+
+  private lazy val connector = inject[BackendConnector]
 
   private val monthlyReturn               = MonthlyReturn(
     submissionId = testSubmissionId,
@@ -69,21 +68,12 @@ class BackendConnectorISpec extends ISpecBase {
       |}
       |""".stripMargin
 
-  private def application: Application =
-    new GuiceApplicationBuilder()
-      .configure(
-        "microservice.services.disa-returns-backend.protocol" -> "http",
-        "microservice.services.disa-returns-backend.host"     -> "localhost",
-        "microservice.services.disa-returns-backend.port"     -> wireMockServer.port()
-      )
-      .build()
-
   private val monthlyReturnPath         =
     s"/disa-returns-backend/monthly/$testZReference/$testTaxYear/$testMonth"
   private val declarationPath           = s"$monthlyReturnPath/declarations"
   private val updateNilReturnPath       = s"$monthlyReturnPath/nilReturn"
   private val createFileUploadPath      = s"$monthlyReturnPath/files"
-  private val deleteFileUploadPath      = s"$monthlyReturnPath/files/$testReference"
+  private val fileUploadPath            = s"$monthlyReturnPath/files/$testReference"
   private val reportingWindowStatusPath =
     s"/disa-returns-backend/reporting-window/status/$testZReference"
 
@@ -95,11 +85,7 @@ class BackendConnectorISpec extends ISpecBase {
           .willReturn(okJson("""{"reportingWindowOpen":true}"""))
       )
 
-      val app = application
-      running(app) {
-        appConnector(app).isReportingWindowOpen(testZReference)(HeaderCarrier()).futureValue mustBe true
-      }
-
+      connector.isReportingWindowOpen(testZReference)(HeaderCarrier()).futureValue mustBe true
       wireMockServer.verify(1, getRequestedFor(urlEqualTo(reportingWindowStatusPath)))
     }
 
@@ -109,14 +95,9 @@ class BackendConnectorISpec extends ISpecBase {
           .willReturn(okJson(monthlyReturnJson))
       )
 
-      val app = application
-      running(app) {
-        val connector = appConnector(app)
+      val result = connector.retrieve(testZReference, testTaxYear, testMonth)(HeaderCarrier()).futureValue
 
-        val result = connector.retrieve(testZReference, testTaxYear, testMonth)(HeaderCarrier()).futureValue
-
-        result.value mustEqual monthlyReturn
-      }
+      result.value mustEqual monthlyReturn
     }
 
     "must return None when retrieve returns NotFound" in {
@@ -125,14 +106,9 @@ class BackendConnectorISpec extends ISpecBase {
           .willReturn(notFound())
       )
 
-      val app = application
-      running(app) {
-        val connector = appConnector(app)
+      val result = connector.retrieve(testZReference, testTaxYear, testMonth)(HeaderCarrier()).futureValue
 
-        val result = connector.retrieve(testZReference, testTaxYear, testMonth)(HeaderCarrier()).futureValue
-
-        result must not be defined
-      }
+      result must not be defined
     }
 
     "must create a monthly return" in {
@@ -142,17 +118,11 @@ class BackendConnectorISpec extends ISpecBase {
           .willReturn(created().withHeader("Content-Type", "application/json").withBody(createResponseJson))
       )
 
-      val app = application
-      running(app) {
-        val connector = appConnector(app)
+      val result = connector
+        .createMonthlyReturn(true, testZReference, testTaxYear, testMonth)(HeaderCarrier())
+        .futureValue
 
-        val result = connector
-          .createMonthlyReturn(true, testZReference, testTaxYear, testMonth)(HeaderCarrier())
-          .futureValue
-
-        result mustEqual monthlyReturn
-      }
-
+      result mustEqual monthlyReturn
       wireMockServer.verify(
         postRequestedFor(urlEqualTo(monthlyReturnPath))
           .withRequestBody(equalToJson(createRequestJson))
@@ -166,17 +136,11 @@ class BackendConnectorISpec extends ISpecBase {
           .willReturn(okJson(monthlyReturnJson))
       )
 
-      val app = application
-      running(app) {
-        val connector = appConnector(app)
+      val result = connector
+        .updateNilReturn(true, testZReference, testTaxYear, testMonth)(HeaderCarrier())
+        .futureValue
 
-        val result = connector
-          .updateNilReturn(true, testZReference, testTaxYear, testMonth)(HeaderCarrier())
-          .futureValue
-
-        result mustEqual monthlyReturn
-      }
-
+      result mustEqual monthlyReturn
       wireMockServer.verify(
         putRequestedFor(urlEqualTo(updateNilReturnPath))
           .withRequestBody(equalToJson(updateRequestJson))
@@ -190,14 +154,9 @@ class BackendConnectorISpec extends ISpecBase {
           .willReturn(created().withHeader("Location", s"$createFileUploadPath/$testReference"))
       )
 
-      val app = application
-      running(app) {
-        val connector = appConnector(app)
-
-        connector
-          .createFileUpload(testZReference, testTaxYear, testMonth, testReference)(HeaderCarrier())
-          .futureValue
-      }
+      connector
+        .createFileUpload(testZReference, testTaxYear, testMonth, testReference)(HeaderCarrier())
+        .futureValue
 
       wireMockServer.verify(
         postRequestedFor(urlEqualTo(createFileUploadPath))
@@ -212,17 +171,12 @@ class BackendConnectorISpec extends ISpecBase {
           .willReturn(notFound())
       )
 
-      val app = application
-      running(app) {
-        val connector = appConnector(app)
+      val result = connector
+        .createFileUpload(testZReference, testTaxYear, testMonth, testReference)(HeaderCarrier())
+        .failed
+        .futureValue
 
-        val result = connector
-          .createFileUpload(testZReference, testTaxYear, testMonth, testReference)(HeaderCarrier())
-          .failed
-          .futureValue
-
-        result mustBe a[UpstreamErrorResponse]
-      }
+      result mustBe a[UpstreamErrorResponse]
     }
 
     "must declare a monthly return" in {
@@ -231,14 +185,9 @@ class BackendConnectorISpec extends ISpecBase {
           .willReturn(noContent())
       )
 
-      val app = application
-      running(app) {
-        val connector = appConnector(app)
-
-        connector
-          .declareMonthlyReturn(testZReference, testTaxYear, testMonth)(HeaderCarrier())
-          .futureValue
-      }
+      connector
+        .declareMonthlyReturn(testZReference, testTaxYear, testMonth)(HeaderCarrier())
+        .futureValue
 
       wireMockServer.verify(
         postRequestedFor(urlEqualTo(declarationPath))
@@ -251,59 +200,90 @@ class BackendConnectorISpec extends ISpecBase {
           .willReturn(aResponse().withStatus(409))
       )
 
-      val app = application
-      running(app) {
-        val connector = appConnector(app)
+      val result = connector
+        .declareMonthlyReturn(testZReference, testTaxYear, testMonth)(HeaderCarrier())
+        .failed
+        .futureValue
 
-        val result = connector
-          .declareMonthlyReturn(testZReference, testTaxYear, testMonth)(HeaderCarrier())
-          .failed
-          .futureValue
+      result mustBe a[UpstreamErrorResponse]
+    }
 
-        result mustBe a[UpstreamErrorResponse]
-      }
+    "must retrieve a file upload with its row-level validation details" in {
+      wireMockServer.stubFor(
+        get(urlEqualTo(fileUploadPath)).willReturn(
+          okJson(
+            s"""
+               |{
+               |  "reference": "$testReference",
+               |  "status": "VALIDATION_FAILURE",
+               |  "fileUploadDetails": {
+               |    "fileName": "return.csv",
+               |    "validation": {
+               |      "rowsValidated": 5,
+               |      "validationErrors": 1,
+               |      "status": "ValidationFailed",
+               |      "inlineErrors": [{"rowNumber": 3, "errorCodes": ["E001"]}]
+               |    }
+               |  }
+               |}
+               |""".stripMargin
+          )
+        )
+      )
+
+      val result = connector
+        .getFileUpload(testZReference, testTaxYear, testMonth, testReference)(HeaderCarrier())
+        .futureValue
+
+      val validation = ValidationResult(
+        rowsValidated = 5,
+        validationErrors = 1,
+        status = FileUploadValidationStatus.ValidationFailed,
+        inlineErrors = Seq(InlineError(3, Seq("E001")))
+      )
+      result.value mustEqual FileUpload(
+        testReference,
+        FileUploadStatus.ValidationFailure,
+        Some(FileUploadDetails("return.csv", Some(validation)))
+      )
+      wireMockServer.verify(1, getRequestedFor(urlEqualTo(fileUploadPath)))
+    }
+
+    "must return None when the file upload is not found" in {
+      wireMockServer.stubFor(get(urlEqualTo(fileUploadPath)).willReturn(notFound()))
+
+      connector
+        .getFileUpload(testZReference, testTaxYear, testMonth, testReference)(HeaderCarrier())
+        .futureValue mustBe None
     }
 
     "must delete a file upload" in {
       wireMockServer.stubFor(
-        delete(urlEqualTo(deleteFileUploadPath))
+        delete(urlEqualTo(fileUploadPath))
           .willReturn(noContent())
       )
 
-      val app = application
-      running(app) {
-        val connector = appConnector(app)
-
-        connector
-          .deleteFileUpload(testZReference, testTaxYear, testMonth, testReference)(HeaderCarrier())
-          .futureValue
-      }
+      connector
+        .deleteFileUpload(testZReference, testTaxYear, testMonth, testReference)(HeaderCarrier())
+        .futureValue
 
       wireMockServer.verify(
-        deleteRequestedFor(urlEqualTo(deleteFileUploadPath))
+        deleteRequestedFor(urlEqualTo(fileUploadPath))
       )
     }
 
     "must fail when deleting a file upload returns an error status" in {
       wireMockServer.stubFor(
-        delete(urlEqualTo(deleteFileUploadPath))
+        delete(urlEqualTo(fileUploadPath))
           .willReturn(notFound())
       )
 
-      val app = application
-      running(app) {
-        val connector = appConnector(app)
+      val result = connector
+        .deleteFileUpload(testZReference, testTaxYear, testMonth, testReference)(HeaderCarrier())
+        .failed
+        .futureValue
 
-        val result = connector
-          .deleteFileUpload(testZReference, testTaxYear, testMonth, testReference)(HeaderCarrier())
-          .failed
-          .futureValue
-
-        result mustBe a[UpstreamErrorResponse]
-      }
+      result mustBe a[UpstreamErrorResponse]
     }
   }
-
-  private def appConnector(app: Application): BackendConnector =
-    app.injector.instanceOf[BackendConnector]
 }
