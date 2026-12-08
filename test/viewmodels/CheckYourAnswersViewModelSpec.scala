@@ -18,7 +18,7 @@ package viewmodels
 
 import base.SpecBase
 import controllers.routes
-import models.{FileUpload, FileUploadDetails, FileUploadStatus, MonthlyReturn}
+import models.*
 import play.api.i18n.Messages
 import play.api.test.Helpers.running
 import uk.gov.hmrc.govukfrontend.views.viewmodels.content.{HtmlContent, Text}
@@ -94,6 +94,22 @@ class CheckYourAnswersViewModelSpec extends SpecBase {
         rows(1).key.content mustEqual Text("Files")
         rows(1).value.content mustEqual HtmlContent("file1.csv,<br>file2.csv")
         rows(1).actions.value.items.head.href mustEqual routes.UploadedReportFilesController.onPageLoad().url
+      }
+    }
+
+    "must escape a single filename in the summary and keep it as text in the change link" in {
+      val fileName    = "return <draft>.csv"
+      val upload      = successfulUploadOne.copy(fileUploadDetails = Some(FileUploadDetails(fileName)))
+      val application = applicationBuilder().build()
+
+      running(application) {
+        implicit val msgs: Messages = messages(application)
+        val monthlyReturn           = emptyMonthlyReturn.copy(fileUploads = Seq(upload))
+        val viewModel               = CheckYourAnswersViewModel(monthlyReturn, LocalDate.now(testReportingWindowClock))
+        val fileRow                 = viewModel.summaryList.rows(1)
+
+        fileRow.value.content mustEqual HtmlContent("return &lt;draft&gt;.csv")
+        fileRow.actions.value.items.head.visuallyHiddenText mustEqual Some(fileName)
       }
     }
   }

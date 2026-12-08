@@ -21,8 +21,12 @@ import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
 import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.must.Matchers
-import org.scalatest.{BeforeAndAfterAll, BeforeAndAfterEach, OptionValues, TryValues}
+import org.scalatest.{TestData as _, *}
 import org.scalatestplus.mockito.MockitoSugar
+import org.scalatestplus.play.guice.GuiceOneAppPerSuite
+import play.api.Application
+import play.api.inject.guice.GuiceApplicationBuilder
+import utils.InjectorSupport
 
 trait ISpecBase
     extends AnyFreeSpec
@@ -33,10 +37,30 @@ trait ISpecBase
     with IntegrationPatience
     with MockitoSugar
     with TestData
+    with GuiceOneAppPerSuite
+    with InjectorSupport
     with BeforeAndAfterAll
     with BeforeAndAfterEach {
 
   protected val wireMockServer: WireMockServer = new WireMockServer(wireMockConfig().dynamicPort())
+
+  override lazy val app: Application = applicationBuilder.build()
+
+  protected def applicationBuilder: GuiceApplicationBuilder = {
+    val port = wireMockServer.port()
+
+    new GuiceApplicationBuilder().configure(
+      "microservice.services.auth.protocol"                 -> "http",
+      "microservice.services.auth.host"                     -> "localhost",
+      "microservice.services.auth.port"                     -> port,
+      "microservice.services.disa-account.protocol"         -> "http",
+      "microservice.services.disa-account.host"             -> "localhost",
+      "microservice.services.disa-account.port"             -> port,
+      "microservice.services.disa-returns-backend.protocol" -> "http",
+      "microservice.services.disa-returns-backend.host"     -> "localhost",
+      "microservice.services.disa-returns-backend.port"     -> port
+    )
+  }
 
   override protected def beforeAll(): Unit = {
     super.beforeAll()

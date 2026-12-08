@@ -17,8 +17,9 @@
 package controllers
 
 import base.SpecBase
+import connectors.BackendConnector
 import models.upscan.{UploadRequest, UpscanInitiateResponse}
-import org.mockito.ArgumentMatchers.{any, eq => eqTo}
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar.mock
 import play.api.inject.bind
@@ -26,7 +27,7 @@ import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import services.{StorageService, UpscanService}
 import views.html.UploadFileView
-import uk.gov.hmrc.http.HeaderCarrier
+import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 import viewmodels.UploadViewModel
 
 import java.time.LocalDate
@@ -211,6 +212,35 @@ class UploadFileControllerSpec extends SpecBase {
         val result = route(application, request).value
 
         status(result) mustEqual INTERNAL_SERVER_ERROR
+      }
+    }
+
+    "must redirect to Manage ISAs when the reporting window closes before registering the upload" in {
+      val upscanService = mock[UpscanService]
+      val backend       = mock[BackendConnector]
+      val reference     = "test-reference"
+      val response      = UpscanInitiateResponse(reference, UploadRequest("https://upscan/upload", Map.empty))
+      when(upscanService.initiate(eqTo(testZReference), any[LocalDate])(any[HeaderCarrier]))
+        .thenReturn(Future.successful(response))
+      when(
+        backend.createFileUpload(
+          eqTo(testZReference),
+          eqTo(testTaxYear),
+          eqTo(testReportingPeriodMonthNumber),
+          eqTo(reference)
+        )(any[HeaderCarrier])
+      ).thenReturn(Future.failed(UpstreamErrorResponse("Reporting window closed", UNPROCESSABLE_ENTITY)))
+
+      val application = applicationBuilder(monthlyReturn = Some(emptyMonthlyReturn))
+        .overrides(bind[UpscanService].toInstance(upscanService), bind[BackendConnector].toInstance(backend))
+        .build()
+
+      running(application) {
+        val request = FakeRequest(GET, routes.UploadFileController.onPageLoad().url)
+        val result  = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual manageIsasUrl(application)
       }
     }
   }
