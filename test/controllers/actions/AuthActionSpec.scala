@@ -182,15 +182,23 @@ class AuthActionSpec extends SpecBase {
     }
 
     Seq(
-      "missing ZREF"              -> (() =>
+      "missing ZREF"                    -> (() =>
         new TestAuthConnector(enrolments = Enrolments(Set(Enrolment(testDisaEnrolmentKey, Seq.empty, "Activated"))))
       ),
-      "missing enrolment"         -> (() => new TestAuthConnector(enrolments = Enrolments(Set.empty))),
-      "missing credential role"   -> (() => new TestAuthConnector(role = None)),
-      "missing credentials"       -> (() => new TestAuthConnector(creds = None)),
-      "missing affinity group"    -> (() => new TestAuthConnector(group = None)),
-      "Individual affinity group" -> (() => new TestAuthConnector(group = Some(AffinityGroup.Individual))),
-      "missing group ID"          -> (() => new TestAuthConnector(groupId = None))
+      "missing enrolment"               -> (() => new TestAuthConnector(enrolments = Enrolments(Set.empty))),
+      "missing credential role"         -> (() => new TestAuthConnector(role = None)),
+      "missing credentials"             -> (() => new TestAuthConnector(creds = None)),
+      "missing affinity group"          -> (() => new TestAuthConnector(group = None)),
+      "Individual with no enrolment"    -> (() =>
+        new TestAuthConnector(group = Some(AffinityGroup.Individual), enrolments = Enrolments(Set.empty))
+      ),
+      "Individual with agent enrolment" -> (() =>
+        new TestAuthConnector(group = Some(AffinityGroup.Individual), enrolments = agentEnrolments)
+      ),
+      "Individual with DISA enrolment"  -> (() =>
+        new TestAuthConnector(group = Some(AffinityGroup.Individual), enrolments = managerEnrolments)
+      ),
+      "missing group ID"                -> (() => new TestAuthConnector(groupId = None))
     ).foreach { case (label, auth) =>
       s"must reject $label" in {
         withAction(auth()) { (action, account, source) =>

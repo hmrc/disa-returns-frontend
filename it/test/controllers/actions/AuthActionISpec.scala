@@ -29,6 +29,7 @@ import play.api.mvc.Results
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import services.ReportingContextSource
+import uk.gov.hmrc.auth.core.AffinityGroup
 import uk.gov.hmrc.http.*
 import utils.Constants.delegatedAuthRule
 
@@ -115,36 +116,78 @@ class AuthActionISpec extends ISpecBase {
   }
 
   "Authentication over HTTP" - {
-    "must allow an Organisation with a principal DISA enrolment when agent authentication is disabled" in {
-      stubIdentity(identity =
-        Json.obj(
-          "authorisedEnrolments" -> Json.arr(
+    Seq(
+      "no enrolment"    -> None,
+      "agent enrolment" -> Some(testAgentEnrolmentKey),
+      "DISA enrolment"  -> Some(testDisaEnrolmentKey)
+    ).foreach { case (description, enrolmentKey) =>
+      s"must reject an Individual with $description" in {
+        val enrolments = enrolmentKey.fold(Json.arr()) { key =>
+          Json.arr(
             Json.obj(
-              "key"         -> testDisaEnrolmentKey,
-              "identifiers" -> Json.arr(Json.obj("key" -> testZReferenceIdentifierKey, "value" -> testZReference)),
+              "key"         -> key,
+              "identifiers" -> (if (key == testDisaEnrolmentKey)
+                                  Json.arr(Json.obj("key" -> testZReferenceIdentifierKey, "value" -> testZReference))
+                                else Json.arr()),
               "state"       -> testActivatedEnrolmentStatus
             )
-          ),
-          "optionalCredentials"  -> Json.obj("providerId" -> testCredId, "providerType" -> testProviderType),
-          "credentialRole"       -> "User",
-          "affinityGroup"        -> "Organisation",
-          "agentInformation"     -> Json.obj(),
-          "groupIdentifier"      -> testGroupId
+          )
+        }
+        stubIdentity(identity =
+          Json.obj(
+            "affinityGroup"        -> AffinityGroup.Individual.toString,
+            "authorisedEnrolments" -> enrolments,
+            "optionalCredentials"  -> Json.obj("providerId" -> testCredId, "providerType" -> testProviderType),
+            "credentialRole"       -> testCredentialRole,
+            "agentInformation"     -> Json.obj(),
+            "groupIdentifier"      -> testGroupId
+          )
         )
-      )
-      withAction(enabled = false) { (action, _, _) =>
-        val result = action.invokeBlock(
-          FakeRequest().withSession(SessionKeys.authToken -> bearer),
-          identified => {
-            identified.userDetails mustBe UserDetails.IsaManager(testGroupId, testCredId, "User")
-            Future.successful(Results.Ok(identified.zReference))
-          }
-        )
-        status(result) mustBe OK
-        contentAsString(result) mustBe testZReference
+        withAction() { (action, source, _) =>
+          val result = action.invokeBlock(
+            FakeRequest().withSession(SessionKeys.authToken -> bearer),
+            _ => fail("Protected block was invoked")
+          )
+          status(result) mustBe SEE_OTHER
+          redirectLocation(result).value mustBe routes.UnauthorisedController.onPageLoad().url
+          verifyNoInteractions(source)
+        }
+        wireMockServer.verify(0, getRequestedFor(urlEqualTo(preferencesPath)))
       }
-      wireMockServer.verify(0, getRequestedFor(urlEqualTo(preferencesPath)))
-      wireMockServer.verify(1, postRequestedFor(urlEqualTo("/auth/authorise")))
+    }
+
+    Seq(false, true).foreach { enabled =>
+      s"must allow an Organisation with a principal DISA enrolment when agent authentication enabled=$enabled" in {
+        stubIdentity(identity =
+          Json.obj(
+            "authorisedEnrolments" -> Json.arr(
+              Json.obj(
+                "key"         -> testDisaEnrolmentKey,
+                "identifiers" -> Json.arr(Json.obj("key" -> testZReferenceIdentifierKey, "value" -> testZReference)),
+                "state"       -> testActivatedEnrolmentStatus
+              )
+            ),
+            "optionalCredentials"  -> Json.obj("providerId" -> testCredId, "providerType" -> testProviderType),
+            "credentialRole"       -> testCredentialRole,
+            "affinityGroup"        -> AffinityGroup.Organisation.toString,
+            "agentInformation"     -> Json.obj(),
+            "groupIdentifier"      -> testGroupId
+          )
+        )
+        withAction(enabled = enabled) { (action, _, _) =>
+          val result = action.invokeBlock(
+            FakeRequest().withSession(SessionKeys.authToken -> bearer),
+            identified => {
+              identified.userDetails mustBe UserDetails.IsaManager(testGroupId, testCredId, testCredentialRole)
+              Future.successful(Results.Ok(identified.zReference))
+            }
+          )
+          status(result) mustBe OK
+          contentAsString(result) mustBe testZReference
+        }
+        wireMockServer.verify(0, getRequestedFor(urlEqualTo(preferencesPath)))
+        wireMockServer.verify(1, postRequestedFor(urlEqualTo("/auth/authorise")))
+      }
     }
 
     "must reject failed principal enrolment or affinity checks before retrieving preferences" in {
