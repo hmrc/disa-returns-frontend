@@ -16,6 +16,7 @@
 
 package controllers.actions
 
+import models.ReportingState
 import base.ISpecBase
 import com.github.tomakehurst.wiremock.client.WireMock.{status => _, *}
 import config.FrontendAppConfig
@@ -101,7 +102,14 @@ class AuthActionISpec extends ISpecBase {
   ): Unit = {
     val source = mock[ReportingContextSource]
     when(source.get(any[String])(any[HeaderCarrier]))
-      .thenReturn(Future.successful(ReportingContext(LocalDate.parse("2026-06-17"), reportingWindowOpen = true)))
+      .thenReturn(
+        Future.successful(
+          ReportingContext(
+            LocalDate.parse("2026-06-17"),
+            reportingState = ReportingState.Open
+          )
+        )
+      )
     val app    = new GuiceApplicationBuilder()
       .configure(
         "microservice.services.auth.protocol"         -> "http",

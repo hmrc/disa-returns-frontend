@@ -41,7 +41,7 @@ class DataRetrievalActionImpl @Inject() (
         request.userDetails,
         monthlyReturn,
         request.currentDate,
-        request.reportingWindowOpen
+        request.reportingState
       )
     }
   }

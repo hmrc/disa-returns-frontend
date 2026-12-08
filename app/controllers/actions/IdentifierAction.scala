@@ -67,7 +67,7 @@ class AuthenticatedIdentifierAction @Inject() (
             zReference,
             userDetails,
             context.effectiveDate,
-            context.reportingWindowOpen
+            context.reportingState
           )
         )
       }

@@ -18,7 +18,7 @@ package controllers.actions
 
 import config.FrontendAppConfig
 import controllers.routes
-import models.MonthlyReturn
+import models.ReportingState
 import models.requests.{DataRequest, OptionalDataRequest}
 import play.api.Logging
 import play.api.mvc.Results.Redirect
@@ -47,6 +47,7 @@ object JourneyGuard {
 
   private object State {
     case object ReportingWindowClosed extends State
+    case object ObligationClosed extends State
     case object NoMonthlyReturn extends State
     case object UndeclaredNilReturn extends State
     case object UndeclaredNonNilWithoutFiles extends State
@@ -72,7 +73,7 @@ class JourneyGuard @Inject() (
 
       override protected def filter[A](request: OptionalDataRequest[A]): Future[Option[Result]] =
         Future.successful(
-          redirectFor(page, request.zReference, request.monthlyReturn, request.reportingWindowOpen).map(Redirect(_))
+          redirectFor(page, request).map(Redirect(_))
         )
     }
 
@@ -82,7 +83,7 @@ class JourneyGuard @Inject() (
 
       override protected def refine[A](request: OptionalDataRequest[A]): Future[Either[Result, DataRequest[A]]] =
         Future.successful(
-          redirectFor(page, request.zReference, request.monthlyReturn, request.reportingWindowOpen) match {
+          redirectFor(page, request) match {
             case Some(destination) =>
               Left(Redirect(destination))
             case None              =>
@@ -95,7 +96,7 @@ class JourneyGuard @Inject() (
                       request.userDetails,
                       monthlyReturn,
                       request.currentDate,
-                      request.reportingWindowOpen
+                      request.reportingState.reportingWindowOpen
                     )
                   )
                 case None                =>
@@ -108,13 +109,9 @@ class JourneyGuard @Inject() (
         )
     }
 
-  private def redirectFor(
-    page: Page,
-    zReference: String,
-    monthlyReturn: Option[MonthlyReturn],
-    reportingWindowOpen: Boolean
-  ): Option[String] = {
-    val currentState = state(monthlyReturn, reportingWindowOpen)
+  private def redirectFor(page: Page, request: OptionalDataRequest[?]): Option[String] = {
+    val zReference   = request.zReference
+    val currentState = state(request)
 
     if (isAllowed(page, currentState)) {
       None
@@ -127,24 +124,25 @@ class JourneyGuard @Inject() (
     }
   }
 
-  private def state(monthlyReturn: Option[MonthlyReturn], reportingWindowOpen: Boolean): State =
-    if (!reportingWindowOpen) {
-      ReportingWindowClosed
-    } else {
-      monthlyReturn match {
-        case None                                                => NoMonthlyReturn
-        case Some(value) if value.isDeclared                     => DeclaredReturn
-        case Some(value) if value.nilReturn                      => UndeclaredNilReturn
-        case Some(value) if value.successfulFileUploads.nonEmpty => UndeclaredNonNilWithValidFiles
-        case Some(_)                                             => UndeclaredNonNilWithoutFiles
-      }
+  private def state(request: OptionalDataRequest[?]): State =
+    request.reportingState match {
+      case ReportingState.WindowClosed     => ReportingWindowClosed
+      case ReportingState.Declared         => DeclaredReturn
+      case ReportingState.ObligationClosed => ObligationClosed
+      case ReportingState.Open             =>
+        request.monthlyReturn match {
+          case None                                                => NoMonthlyReturn
+          case Some(value) if value.nilReturn                      => UndeclaredNilReturn
+          case Some(value) if value.successfulFileUploads.nonEmpty => UndeclaredNonNilWithValidFiles
+          case Some(_)                                             => UndeclaredNonNilWithoutFiles
+        }
     }
 
   private def recoveryUrl(state: State): String =
     state match {
-      case ReportingWindowClosed | NoMonthlyReturn | UndeclaredNonNilWithoutFiles | DeclaredReturn =>
+      case ReportingWindowClosed | ObligationClosed | NoMonthlyReturn | UndeclaredNonNilWithoutFiles | DeclaredReturn =>
         appConfig.manageIsasUrl
-      case UndeclaredNilReturn | UndeclaredNonNilWithValidFiles                                    =>
+      case UndeclaredNilReturn | UndeclaredNonNilWithValidFiles                                                       =>
         routes.CheckYourAnswersController.onPageLoad().url
     }
 

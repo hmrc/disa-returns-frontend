@@ -16,7 +16,7 @@
 
 package controllers.actions
 
-import models.MonthlyReturn
+import models.{MonthlyReturn, ReportingState}
 import models.requests.{IdentifierRequest, OptionalDataRequest}
 
 import scala.concurrent.{ExecutionContext, Future}
@@ -31,9 +31,14 @@ class FakeDataRetrievalAction(dataToReturn: Option[MonthlyReturn]) extends DataR
         request.userDetails,
         dataToReturn,
         request.currentDate,
-        request.reportingWindowOpen
+        reportingState(request.reportingState)
       )
     )
+
+  // Keeps the status consistent with fixture data: a declared stored return implies a declared status
+  private def reportingState(fromRequest: ReportingState): ReportingState =
+    if (fromRequest == ReportingState.Open && dataToReturn.exists(_.isDeclared)) ReportingState.Declared
+    else fromRequest
 
   override protected implicit val executionContext: ExecutionContext =
     scala.concurrent.ExecutionContext.Implicits.global

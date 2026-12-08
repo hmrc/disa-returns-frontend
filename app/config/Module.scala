@@ -34,11 +34,20 @@ class Module extends AppModule {
         binding[ReportingContextSource].to[SystemReportingContextSource]
       }
 
+    val internalAuthTokenInitialiserBinding =
+      if (configuration.getOptional[Boolean]("create-internal-auth-token-on-start").getOrElse(false)) {
+        binding[InternalAuthTokenInitialiser].to[InternalAuthTokenInitialiserImpl]
+      } else {
+        binding[InternalAuthTokenInitialiser].to[NoOpInternalAuthTokenInitialiser]
+      }
+
     Seq(
       binding[DataRetrievalAction].to[DataRetrievalActionImpl].eagerly(),
       binding[IdentifierAction].to[AuthenticatedIdentifierAction].eagerly(),
       binding[Clock].to(Clock.systemUTC()),
-      reportingContextBinding
+      reportingContextBinding,
+      internalAuthTokenInitialiserBinding,
+      binding[AppInitialiser].toSelf.eagerly()
     )
   }
 }

@@ -16,6 +16,7 @@
 
 package controllers
 
+import models.ReportingState
 import base.SpecBase
 import controllers.actions.{DataRetrievalAction, FakeDataRetrievalAction, IdentifierAction}
 import forms.MonthlyReportSubmissionFormProvider
@@ -78,7 +79,7 @@ class MonthlyReportSubmissionControllerSpec extends SpecBase with MockitoSugar {
           testZReference,
           testUserDetails,
           LocalDate.now(testReportingWindowClock),
-          reportingWindowOpen = true
+          reportingState = ReportingState.Open
         )
       )
   }

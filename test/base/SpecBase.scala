@@ -16,6 +16,7 @@
 
 package base
 
+import models.ReportingState
 import config.FrontendAppConfig
 import controllers.actions.*
 import models.{MonthlyReturn, ReportingContext}
@@ -54,7 +55,10 @@ trait SpecBase
   protected val testReportingContextSource: ReportingContextSource = new ReportingContextSource {
     override def get(zReference: String)(implicit hc: HeaderCarrier): Future[ReportingContext] =
       Future.successful(
-        ReportingContext(LocalDate.now(testReportingWindowClock), reportingWindowOpen = true)
+        ReportingContext(
+          LocalDate.now(testReportingWindowClock),
+          reportingState = ReportingState.Open
+        )
       )
   }
 
@@ -75,7 +79,7 @@ trait SpecBase
             testZReference,
             testUserDetails,
             LocalDate.now(testReportingWindowClock),
-            reportingWindowOpen = true
+            reportingState = ReportingState.Open
           )
         ),
         bind[DataRetrievalAction].toInstance(new FakeDataRetrievalAction(monthlyReturn)),

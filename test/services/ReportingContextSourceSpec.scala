@@ -16,8 +16,9 @@
 
 package services
 
-import base.SpecBase
-import connectors.BackendConnector
+import models.ReportingState
+import base.{ReportingStatusFixtures, SpecBase}
+import connectors.ReturnsSubmissionConnector
 import models.ReportingContext
 import org.mockito.ArgumentMatchers.{any, eq => eqTo}
 import org.mockito.Mockito.{times, verify, when}
@@ -25,22 +26,26 @@ import org.scalatestplus.mockito.MockitoSugar.mock
 
 import scala.concurrent.Future
 
-class ReportingContextSourceSpec extends SpecBase {
+class ReportingContextSourceSpec extends SpecBase with ReportingStatusFixtures {
   "SystemReportingContextSource" - {
-    "must combine the local system date and backend reporting-window status" in {
-      val backendConnector = mock[BackendConnector]
-      when(backendConnector.isReportingWindowOpen(eqTo(testZReference))(any()))
-        .thenReturn(Future.successful(false))
-      val source           = new SystemReportingContextSource(
+    "must combine the local system date and the submission reporting status" in {
+      val returnsSubmissionConnector = mock[ReturnsSubmissionConnector]
+      when(returnsSubmissionConnector.getReportingStatus(eqTo(testZReference))(any()))
+        .thenReturn(
+          Future.successful(
+            testReportingStatus(reportingWindowOpen = false, obligationClosed = true, monthlyReturnDeclared = true)
+          )
+        )
+      val source                     = new SystemReportingContextSource(
         new SystemClock(testReportingWindowClock),
-        backendConnector
+        returnsSubmissionConnector
       )
 
       source.get(testZReference).futureValue mustBe ReportingContext(
         testReportingWindowInstant.atZone(testReportingWindowClock.getZone).toLocalDate,
-        reportingWindowOpen = false
+        reportingState = ReportingState.WindowClosed
       )
-      verify(backendConnector, times(1)).isReportingWindowOpen(eqTo(testZReference))(any())
+      verify(returnsSubmissionConnector, times(1)).getReportingStatus(eqTo(testZReference))(any())
     }
   }
 }

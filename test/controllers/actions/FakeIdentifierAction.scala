@@ -16,7 +16,7 @@
 
 package controllers.actions
 
-import models.UserDetails
+import models.{ReportingState, UserDetails}
 import models.requests.IdentifierRequest
 import play.api.mvc._
 
@@ -28,11 +28,19 @@ class FakeIdentifierAction(
   zReference: String,
   userDetails: UserDetails,
   currentDate: LocalDate,
-  reportingWindowOpen: Boolean
+  reportingState: ReportingState
 ) extends IdentifierAction {
 
   override def invokeBlock[A](request: Request[A], block: IdentifierRequest[A] => Future[Result]): Future[Result] =
-    block(IdentifierRequest(request, zReference, userDetails, currentDate, reportingWindowOpen))
+    block(
+      IdentifierRequest(
+        request,
+        zReference,
+        userDetails,
+        currentDate,
+        reportingState
+      )
+    )
 
   override def parser: BodyParser[AnyContent] =
     bodyParsers.default

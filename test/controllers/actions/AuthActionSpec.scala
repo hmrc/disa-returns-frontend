@@ -16,6 +16,7 @@
 
 package controllers.actions
 
+import models.ReportingState
 import base.SpecBase
 import config.FrontendAppConfig
 import connectors.DisaAccountConnector
@@ -55,7 +56,10 @@ class AuthActionSpec extends SpecBase {
     )
   )
   private val agentEnrolments   = Enrolments(Set(Enrolment(testAgentEnrolmentKey)))
-  private val reportingContext  = ReportingContext(LocalDate.parse("2026-06-17"), reportingWindowOpen = false)
+  private val reportingContext  = ReportingContext(
+    LocalDate.parse("2026-06-17"),
+    reportingState = ReportingState.WindowClosed
+  )
 
   private class TestAuthConnector(
     group: Option[AffinityGroup] = Some(AffinityGroup.Organisation),
@@ -138,7 +142,7 @@ class AuthActionSpec extends SpecBase {
             request.zReference mustBe testZReference
             request.userDetails mustBe UserDetails.IsaManager(testGroupId, testCredId, User.toString)
             request.currentDate mustBe reportingContext.effectiveDate
-            request.reportingWindowOpen mustBe false
+            request.reportingState mustBe ReportingState.WindowClosed
             Future.successful(Results.Ok)
           }
         )
