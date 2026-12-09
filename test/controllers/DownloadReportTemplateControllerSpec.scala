@@ -58,5 +58,22 @@ class DownloadReportTemplateControllerSpec extends SpecBase {
         contentAsBytes(result).take(2).utf8String mustEqual "PK"
       }
     }
+
+    Seq(
+      ("the configured resource is missing", "monthlyReportTemplate.resourcePath", "missing-template.xlsx"),
+      ("the configured filename is not an Excel filename", "monthlyReportTemplate.filename", "template.csv")
+    ).foreach { case (reason, setting, value) =>
+      s"must return ServiceUnavailable when $reason" in {
+        val application = applicationBuilder().configure(setting -> value).build()
+
+        running(application) {
+          val request = FakeRequest(GET, routes.DownloadReportTemplateController.download().url)
+          val result  = route(application, request).value
+
+          status(result) mustEqual SERVICE_UNAVAILABLE
+          header(CONTENT_DISPOSITION, result) mustBe None
+        }
+      }
+    }
   }
 }

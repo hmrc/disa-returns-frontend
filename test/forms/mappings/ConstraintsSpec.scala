@@ -87,6 +87,29 @@ class ConstraintsSpec extends AnyFreeSpec with Matchers with ScalaCheckPropertyC
     }
   }
 
+  "inRange" - {
+    val validMonth = inRange(1, 12, "error.month")
+
+    "must accept both inclusive boundaries" in {
+      validMonth(1) mustEqual Valid
+      validMonth(12) mustEqual Valid
+    }
+
+    "must reject values below and above the range with both limits in the error" in {
+      validMonth(0) mustEqual Invalid("error.month", 1, 12)
+      validMonth(13) mustEqual Invalid("error.month", 1, 12)
+    }
+  }
+
+  "nonEmptySet" - {
+    "must require at least one selection" in {
+      val required = nonEmptySet("error.selection.required")
+
+      required(Set.empty[String]) mustEqual Invalid("error.selection.required")
+      required(Set("option")) mustEqual Valid
+    }
+  }
+
   "regexp" - {
 
     "must return Valid for an input that matches the expression" in {
