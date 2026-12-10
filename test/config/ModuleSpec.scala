@@ -20,7 +20,7 @@ import base.SpecBase
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.test.Helpers.running
 import services.{ReportingContextSource, SystemReportingContextSource}
-import testOnly.TestOnlyBackendReportingContextSource
+import testOnly.TestOnlyReportingContextSource
 
 class ModuleSpec extends SpecBase {
   "Module" - {
@@ -30,7 +30,7 @@ class ModuleSpec extends SpecBase {
         .build()
 
       running(application) {
-        application.injector.instanceOf[ReportingContextSource] mustBe a[TestOnlyBackendReportingContextSource]
+        application.injector.instanceOf[ReportingContextSource] mustBe a[TestOnlyReportingContextSource]
       }
     }
 

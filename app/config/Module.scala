@@ -20,7 +20,7 @@ import controllers.actions._
 import play.api.{Configuration, Environment}
 import play.api.inject.{Binding, Module => AppModule, bind => binding}
 import services.{ReportingContextSource, SystemReportingContextSource}
-import testOnly.TestOnlyBackendReportingContextSource
+import testOnly.TestOnlyReportingContextSource
 
 import java.time.Clock
 
@@ -29,7 +29,7 @@ class Module extends AppModule {
   override def bindings(environment: Environment, configuration: Configuration): Seq[Binding[_]] = {
     val reportingContextBinding =
       if (configuration.getOptional[String]("application.router").contains("testOnlyDoNotUseInAppConf.Routes")) {
-        binding[ReportingContextSource].to[TestOnlyBackendReportingContextSource]
+        binding[ReportingContextSource].to[TestOnlyReportingContextSource]
       } else {
         binding[ReportingContextSource].to[SystemReportingContextSource]
       }

@@ -22,7 +22,7 @@ import play.api.libs.ws.writeableOf_JsValue
 import testOnly.forms.TestOnlyReportingOverrides
 import uk.gov.hmrc.http.HttpReads.Implicits.*
 import uk.gov.hmrc.http.client.HttpClientV2
-import uk.gov.hmrc.http.{HeaderCarrier, StringContextOps}
+import uk.gov.hmrc.http.{HeaderCarrier, HttpResponse, StringContextOps, UpstreamErrorResponse}
 
 import java.time.{Instant, LocalDate, ZoneOffset}
 import javax.inject.{Inject, Singleton}
@@ -36,8 +36,11 @@ class TestOnlyReportingOverridesConnector @Inject() (
   appConfig: FrontendAppConfig
 )(implicit ec: ExecutionContext) {
 
+  private val overridesUrl: String =
+    s"${appConfig.disaReturnsSubmissionBaseUrl}/disa-returns-submission/test-only/overrides"
+
   def get(zReference: String)(implicit hc: HeaderCarrier): Future[CurrentOverrides] =
-    httpClient.get(url"${overridesUrl(zReference)}").execute[TestOverride].map { response =>
+    httpClient.get(url"$overridesUrl/$zReference").execute[TestOverride].map { response =>
       CurrentOverrides(
         systemDate = response.clock.map(_.date),
         reportingWindow = response.reportingWindow.map { window =>
@@ -51,23 +54,27 @@ class TestOnlyReportingOverridesConnector @Inject() (
     val start       = overrides.reportingWindowStart.atStartOfDay(ZoneOffset.UTC).toInstant
     val end         = overrides.reportingWindowEnd.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant.minusNanos(1)
     val replacement = TestOverrideRequest(
+      zReferences = Seq(zReference),
       clock = overrides.systemDate.map(ClockOverride.apply),
       reportingWindow = Some(ReportingWindowOverride(start, end))
     )
 
     httpClient
-      .put(url"${overridesUrl(zReference)}")
+      .put(url"$overridesUrl")
       .withBody(Json.toJson(replacement))
-      .execute[TestOverride]
-      .map(_ => ())
+      .execute[Either[UpstreamErrorResponse, HttpResponse]]
+      .flatMap(failOnErrorStatus)
   }
 
   def reset(zReference: String)(implicit hc: HeaderCarrier): Future[Unit] =
-    httpClient.delete(url"${overridesUrl(zReference)}").execute[TestOverride].map(_ => ())
+    httpClient
+      .post(url"$overridesUrl/delete")
+      .withBody(Json.obj("zReferences" -> Seq(zReference)))
+      .execute[Either[UpstreamErrorResponse, HttpResponse]]
+      .flatMap(failOnErrorStatus)
 
-  private def overridesUrl(zReference: String): String =
-    s"${appConfig.disaReturnsBackendBaseUrl}/disa-returns-backend/test-only/overrides/$zReference"
-
+  private def failOnErrorStatus(response: Either[UpstreamErrorResponse, HttpResponse]): Future[Unit] =
+    response.fold(Future.failed, _ => Future.unit)
 }
 
 object TestOnlyReportingOverridesConnector {
@@ -91,12 +98,14 @@ object TestOnlyReportingOverridesConnector {
   }
 
   private final case class TestOverrideRequest(
+    zReferences: Seq[String],
     clock: Option[ClockOverride],
     reportingWindow: Option[ReportingWindowOverride]
   )
   private object TestOverrideRequest {
     implicit val writes: OWrites[TestOverrideRequest] = OWrites { value =>
       Json.obj(
+        "zReferences"     -> value.zReferences,
         "clock"           -> value.clock.fold[JsValue](JsNull)(Json.toJson(_)),
         "reportingWindow" -> value.reportingWindow.fold[JsValue](JsNull)(Json.toJson(_))
       )
