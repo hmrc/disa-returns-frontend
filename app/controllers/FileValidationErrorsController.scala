@@ -20,7 +20,7 @@ import com.google.inject.Inject
 import controllers.actions.JourneyGuard.Page
 import controllers.actions.{DataRetrievalAction, IdentifierAction, JourneyGuard}
 import handlers.ErrorHandler
-import models.{FileValidationError, FileValidationErrorCodes, InlineError}
+import models.{FileValidationError, InlineError, MonthlyReturnFileValidationErrorCodes}
 import navigation.FileProcessingDecision.{Completed, Failed, Processing}
 import navigation.FileUploadResultNavigator
 import play.api.i18n.{I18nSupport, Messages, MessagesApi}
@@ -73,13 +73,13 @@ class FileValidationErrorsController @Inject() (
   private def toFileValidationErrors(inlineErrors: Seq[InlineError], reference: String)(implicit
     messages: Messages
   ): Seq[FileValidationError] = {
-    FileValidationErrorCodes.warnForUnknownCodes(inlineErrors.flatMap(_.errorCodes), reference)
+    MonthlyReturnFileValidationErrorCodes.warnForUnknownCodes(inlineErrors.flatMap(_.errorCodes), reference)
 
     inlineErrors.flatMap { inlineError =>
       inlineError.errorCodes.map { code =>
         FileValidationError(
-          cell = FileValidationErrorCodes.cellReference(code, inlineError.rowNumber),
-          messageKey = FileValidationErrorCodes.messageKey(code)
+          cell = MonthlyReturnFileValidationErrorCodes.cellReference(code, inlineError.rowNumber),
+          messageKey = MonthlyReturnFileValidationErrorCodes.messageKey(code)
         )
       }
     }

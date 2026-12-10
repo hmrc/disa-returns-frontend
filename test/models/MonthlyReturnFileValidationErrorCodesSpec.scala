@@ -25,49 +25,49 @@ import play.api.test.Helpers.running
 
 import scala.jdk.CollectionConverters._
 
-class FileValidationErrorCodesSpec extends SpecBase {
+class MonthlyReturnFileValidationErrorCodesSpec extends SpecBase {
 
-  "FileValidationErrorCodes" - {
+  "MonthlyReturnFileValidationErrorCodes" - {
 
     "genericMessageKey must identify the safe fallback message" in {
-      FileValidationErrorCodes.genericMessageKey mustEqual "fileValidationErrors.generic"
+      MonthlyReturnFileValidationErrorCodes.genericMessageKey mustEqual "monthlyReturnFileValidationErrors.generic"
     }
 
     "cellReference" - {
 
       "must return the column letter and row number for known error codes" in {
-        FileValidationErrorCodes.cellReference("E010", 3) mustEqual "A3"
-        FileValidationErrorCodes.cellReference("E020", 1) mustEqual "B1"
-        FileValidationErrorCodes.cellReference("E030", 5) mustEqual "C5"
-        FileValidationErrorCodes.cellReference("E040", 2) mustEqual "D2"
-        FileValidationErrorCodes.cellReference("E050", 4) mustEqual "E4"
-        FileValidationErrorCodes.cellReference("E060", 1) mustEqual "F1"
-        FileValidationErrorCodes.cellReference("E070", 2) mustEqual "G2"
-        FileValidationErrorCodes.cellReference("E080", 3) mustEqual "H3"
-        FileValidationErrorCodes.cellReference("E090", 1) mustEqual "I1"
-        FileValidationErrorCodes.cellReference("E100", 2) mustEqual "J2"
-        FileValidationErrorCodes.cellReference("E110", 1) mustEqual "K1"
-        FileValidationErrorCodes.cellReference("E120", 3) mustEqual "L3"
-        FileValidationErrorCodes.cellReference("E130", 4) mustEqual "M4"
-        FileValidationErrorCodes.cellReference("E140", 1) mustEqual "N1"
-        FileValidationErrorCodes.cellReference("E150", 2) mustEqual "O2"
-        FileValidationErrorCodes.cellReference("E160", 5) mustEqual "P5"
-        FileValidationErrorCodes.cellReference("E170", 1) mustEqual "Q1"
-        FileValidationErrorCodes.cellReference("E180", 2) mustEqual "R2"
-        FileValidationErrorCodes.cellReference("E190", 3) mustEqual "S3"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E010", 3) mustEqual "A3"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E020", 1) mustEqual "B1"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E030", 5) mustEqual "C5"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E040", 2) mustEqual "D2"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E050", 4) mustEqual "E4"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E060", 1) mustEqual "F1"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E070", 2) mustEqual "G2"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E080", 3) mustEqual "H3"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E090", 1) mustEqual "I1"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E100", 2) mustEqual "J2"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E110", 1) mustEqual "K1"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E120", 3) mustEqual "L3"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E130", 4) mustEqual "M4"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E140", 1) mustEqual "N1"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E150", 2) mustEqual "O2"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E160", 5) mustEqual "P5"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E170", 1) mustEqual "Q1"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E180", 2) mustEqual "R2"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E190", 3) mustEqual "S3"
       }
 
       "must use the row number in the cell reference" in {
-        FileValidationErrorCodes.cellReference("E010", 1) mustEqual "A1"
-        FileValidationErrorCodes.cellReference("E010", 10) mustEqual "A10"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E010", 1) mustEqual "A1"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E010", 10) mustEqual "A10"
       }
 
       "must return a row-only reference for an unknown error code" in {
-        FileValidationErrorCodes.cellReference("E999", 4) mustEqual "Row 4"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E999", 4) mustEqual "Row 4"
       }
 
       "must return a row-only reference for E001 since it is not mapped to a column" in {
-        FileValidationErrorCodes.cellReference("E001", 2) mustEqual "Row 2"
+        MonthlyReturnFileValidationErrorCodes.cellReference("E001", 2) mustEqual "Row 2"
       }
     }
 
@@ -79,9 +79,9 @@ class FileValidationErrorCodesSpec extends SpecBase {
         running(application) {
           implicit val implicitMessages = messages(application)
 
-          FileValidationErrorCodes.messageKey("E001") mustEqual "fileValidationErrors.E001"
-          FileValidationErrorCodes.messageKey("E010") mustEqual "fileValidationErrors.E010"
-          FileValidationErrorCodes.messageKey("E192") mustEqual "fileValidationErrors.E192"
+          MonthlyReturnFileValidationErrorCodes.messageKey("E001") mustEqual "monthlyReturnFileValidationErrors.E001"
+          MonthlyReturnFileValidationErrorCodes.messageKey("E010") mustEqual "monthlyReturnFileValidationErrors.E010"
+          MonthlyReturnFileValidationErrorCodes.messageKey("E192") mustEqual "monthlyReturnFileValidationErrors.E192"
         }
       }
 
@@ -91,7 +91,9 @@ class FileValidationErrorCodesSpec extends SpecBase {
         running(application) {
           implicit val implicitMessages = messages(application)
 
-          FileValidationErrorCodes.messageKey("E999") mustEqual FileValidationErrorCodes.genericMessageKey
+          MonthlyReturnFileValidationErrorCodes.messageKey(
+            "E999"
+          ) mustEqual MonthlyReturnFileValidationErrorCodes.genericMessageKey
         }
       }
     }
@@ -101,7 +103,7 @@ class FileValidationErrorCodesSpec extends SpecBase {
       "must log one warning per distinct unknown code and upload reference" in {
         val application   = applicationBuilder().build()
         val logger        = LoggerFactory
-          .getLogger(FileValidationErrorCodes.getClass.getName.stripSuffix("$"))
+          .getLogger(MonthlyReturnFileValidationErrorCodes.getClass.getName.stripSuffix("$"))
           .asInstanceOf[Logger]
         val originalLevel = logger.getLevel
         val appender      = new ListAppender[ILoggingEvent]()
@@ -116,7 +118,7 @@ class FileValidationErrorCodesSpec extends SpecBase {
           running(application) {
             implicit val implicitMessages = messages(application)
 
-            FileValidationErrorCodes.warnForUnknownCodes(
+            MonthlyReturnFileValidationErrorCodes.warnForUnknownCodes(
               Seq(unknownCode, "E010", unknownCode, otherCode, otherCode),
               reference
             )

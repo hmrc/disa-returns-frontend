@@ -17,9 +17,10 @@
 package controllers
 
 import base.SpecBase
-import models._
+import models.*
+import play.api.i18n.Messages
 import play.api.test.FakeRequest
-import play.api.test.Helpers._
+import play.api.test.Helpers.*
 import views.html.FileValidationErrorsView
 
 class FileValidationErrorsControllerSpec extends SpecBase {
@@ -104,13 +105,13 @@ class FileValidationErrorsControllerSpec extends SpecBase {
         val request                   = FakeRequest(GET, routes.FileValidationErrorsController.onPageLoad(testReference).url)
         val result                    = route(application, request).value
         val view                      = application.injector.instanceOf[FileValidationErrorsView]
-        implicit val implicitMessages = messages(application)
+        implicit val implicitMessages: Messages = messages(application)
 
         val expectedErrors = twentyFiveInlineErrors.flatMap { inlineError =>
           inlineError.errorCodes.map { code =>
             FileValidationError(
-              cell = FileValidationErrorCodes.cellReference(code, inlineError.rowNumber),
-              messageKey = FileValidationErrorCodes.messageKey(code)
+              cell = MonthlyReturnFileValidationErrorCodes.cellReference(code, inlineError.rowNumber),
+              messageKey = MonthlyReturnFileValidationErrorCodes.messageKey(code)
             )
           }
         }
