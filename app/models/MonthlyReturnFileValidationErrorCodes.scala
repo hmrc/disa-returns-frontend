@@ -80,11 +80,11 @@ object MonthlyReturnFileValidationErrorCodes extends Logging {
     "E190" -> Some("S"),
     "E191" -> Some("S"),
     "E192" -> Some("S"),
-    "E193" -> Some("S"),
-    "E194" -> Some("S"),
-    "E195" -> Some("S"),
-    "E196" -> Some("S"),
-    "E197" -> Some("S")
+    "E193" -> Some("J"),
+    "E194" -> Some("I"),
+    "E195" -> Some("O"),
+    "E196" -> Some("M"),
+    "E197" -> Some("N")
   )
 
   def cellReference(errorCode: String, rowNumber: Int): String =

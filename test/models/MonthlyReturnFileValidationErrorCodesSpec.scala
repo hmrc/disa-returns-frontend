@@ -21,9 +21,10 @@ import ch.qos.logback.classic.{Level, Logger}
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import org.slf4j.LoggerFactory
+import play.api.i18n.Messages
 import play.api.test.Helpers.running
 
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 
 class MonthlyReturnFileValidationErrorCodesSpec extends SpecBase {
 
@@ -77,7 +78,7 @@ class MonthlyReturnFileValidationErrorCodesSpec extends SpecBase {
         val application = applicationBuilder().build()
 
         running(application) {
-          implicit val implicitMessages = messages(application)
+          implicit val implicitMessages: Messages = messages(application)
 
           MonthlyReturnFileValidationErrorCodes.messageKey("E001") mustEqual "monthlyReturnFileValidationErrors.E001"
           MonthlyReturnFileValidationErrorCodes.messageKey("E010") mustEqual "monthlyReturnFileValidationErrors.E010"
@@ -89,7 +90,7 @@ class MonthlyReturnFileValidationErrorCodesSpec extends SpecBase {
         val application = applicationBuilder().build()
 
         running(application) {
-          implicit val implicitMessages = messages(application)
+          implicit val implicitMessages: Messages = messages(application)
 
           MonthlyReturnFileValidationErrorCodes.messageKey(
             "E999"
@@ -116,7 +117,7 @@ class MonthlyReturnFileValidationErrorCodesSpec extends SpecBase {
 
         try
           running(application) {
-            implicit val implicitMessages = messages(application)
+            implicit val implicitMessages: Messages = messages(application)
 
             MonthlyReturnFileValidationErrorCodes.warnForUnknownCodes(
               Seq(unknownCode, "E010", unknownCode, otherCode, otherCode),
