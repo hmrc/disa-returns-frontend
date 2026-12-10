@@ -28,13 +28,12 @@ import uk.gov.hmrc.http.*
 
 class BackendConnectorSpec extends SpecBase {
 
-  private val baseUrl            = "http://localhost:1207"
-  private val monthlyReturnUrl   = s"$baseUrl/disa-returns-backend/monthly/$testZReference/$testTaxYear/$testMonth"
-  private val reportingWindowUrl = s"$baseUrl/disa-returns-backend/reporting-window/status/$testZReference"
-  private val reference          = "test-reference"
-  private val filesUrl           = s"$monthlyReturnUrl/files"
-  private val fileUrl            = s"$filesUrl/$reference"
-  private val declarationsUrl    = s"$monthlyReturnUrl/declarations"
+  private val baseUrl          = "http://localhost:1207"
+  private val monthlyReturnUrl = s"$baseUrl/disa-returns-backend/monthly/$testZReference/$testTaxYear/$testMonth"
+  private val reference        = "test-reference"
+  private val filesUrl         = s"$monthlyReturnUrl/files"
+  private val fileUrl          = s"$filesUrl/$reference"
+  private val declarationsUrl  = s"$monthlyReturnUrl/declarations"
 
   private trait TestSetup extends HttpClientTestSetup {
     val appConfig = mock[FrontendAppConfig]
@@ -46,21 +45,6 @@ class BackendConnectorSpec extends SpecBase {
     when(requestBuilder.withBody(any[JsValue]())(any(), any(), any())).thenReturn(requestBuilder)
 
     val connector = new BackendConnector(httpClient, appConfig)
-  }
-
-  "BackendConnector.isReportingWindowOpen" - {
-    "must return the status supplied by backend" in new TestSetup {
-      respondWith(GET, reportingWindowUrl, HttpResponse(OK, """{"reportingWindowOpen":false}"""))
-
-      connector.isReportingWindowOpen(testZReference).futureValue mustBe false
-      verify(httpClient).get(url"$reportingWindowUrl")
-    }
-
-    "must fail when backend returns an error" in new TestSetup {
-      respondWith(GET, reportingWindowUrl, HttpResponse(BAD_GATEWAY))
-
-      connector.isReportingWindowOpen(testZReference).failed.futureValue mustBe a[UpstreamErrorResponse]
-    }
   }
 
   "BackendConnector.retrieve" - {

@@ -28,8 +28,11 @@ class FrontendAppConfig @Inject(config: Configuration) extends ServicesConfig(co
   val host: String    = getString("host")
   val appName: String = getString("appName")
 
-  lazy val disaReturnsBackendBaseUrl: String = baseUrl("disa-returns-backend")
-  lazy val disaAccountBaseUrl: String        = baseUrl("disa-account")
+  lazy val disaReturnsBackendBaseUrl: String    = baseUrl("disa-returns-backend")
+  lazy val disaAccountBaseUrl: String           = baseUrl("disa-account")
+  lazy val disaReturnsSubmissionBaseUrl: String = baseUrl("disa-returns-submission")
+  lazy val internalAuthService: String          = baseUrl("internal-auth")
+  lazy val internalAuthToken: String            = getString("internal-auth.token")
 
   lazy val registrationFrontendRoutePrefix: String = "/submit-manage-isas-return"
 

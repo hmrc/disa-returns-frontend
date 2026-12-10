@@ -16,7 +16,7 @@
 
 package services
 
-import connectors.BackendConnector
+import connectors.ReturnsSubmissionConnector
 import models.ReportingContext
 import uk.gov.hmrc.http.HeaderCarrier
 
@@ -30,15 +30,14 @@ trait ReportingContextSource {
 @Singleton
 class SystemReportingContextSource @Inject() (
   clock: SystemClock,
-  backendConnector: BackendConnector
+  returnsSubmissionConnector: ReturnsSubmissionConnector
 )(implicit ec: ExecutionContext)
     extends ReportingContextSource {
 
   override def get(zReference: String)(implicit hc: HeaderCarrier): Future[ReportingContext] = {
     val effectiveDate = clock.currentDate
-
-    backendConnector
-      .isReportingWindowOpen(zReference)
+    returnsSubmissionConnector
+      .getReportingStatus(zReference)
       .map(ReportingContext(effectiveDate, _))
   }
 }

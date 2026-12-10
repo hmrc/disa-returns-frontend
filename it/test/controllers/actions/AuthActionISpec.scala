@@ -20,7 +20,7 @@ import base.ISpecBase
 import com.github.tomakehurst.wiremock.client.WireMock.{status as _, *}
 import config.FrontendAppConfig
 import controllers.routes
-import models.{ReportingContext, UserDetails}
+import models.{ReportingContext, ReportingState, UserDetails}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{verifyNoInteractions, when}
 import play.api.inject.bind
@@ -101,7 +101,14 @@ class AuthActionISpec extends ISpecBase {
   ): Unit = {
     val source      = mock[ReportingContextSource]
     when(source.get(any[String])(any[HeaderCarrier]))
-      .thenReturn(Future.successful(ReportingContext(LocalDate.parse("2026-06-17"), reportingWindowOpen = true)))
+      .thenReturn(
+        Future.successful(
+          ReportingContext(
+            LocalDate.parse("2026-06-17"),
+            reportingState = ReportingState.Open
+          )
+        )
+      )
     val application = applicationBuilder
       .configure("features.agent-authentication-enabled" -> enabled)
       .overrides(bind[ReportingContextSource].toInstance(source))

@@ -16,7 +16,7 @@
 
 package models.requests
 
-import models.{MonthlyReturn, UserDetails}
+import models.{MonthlyReturn, ReportingState, UserDetails}
 import play.api.mvc.{Request, WrappedRequest}
 
 import java.time.LocalDate
@@ -27,7 +27,7 @@ case class OptionalDataRequest[A](
   userDetails: UserDetails,
   monthlyReturn: Option[MonthlyReturn],
   currentDate: LocalDate,
-  reportingWindowOpen: Boolean
+  reportingState: ReportingState
 ) extends WrappedRequest[A](request)
 
 case class DataRequest[A](

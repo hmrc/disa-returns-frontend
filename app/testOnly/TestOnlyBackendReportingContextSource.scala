@@ -16,7 +16,7 @@
 
 package testOnly
 
-import _root_.connectors.BackendConnector
+import _root_.connectors.ReturnsSubmissionConnector
 import models.ReportingContext
 import services.{ReportingContextSource, SystemClock}
 import testOnly.connectors.TestOnlyReportingOverridesConnector
@@ -29,12 +29,12 @@ import scala.concurrent.{ExecutionContext, Future}
 class TestOnlyBackendReportingContextSource @Inject() (
   connector: TestOnlyReportingOverridesConnector,
   clock: SystemClock,
-  backendConnector: BackendConnector
+  returnsSubmissionConnector: ReturnsSubmissionConnector
 )(implicit ec: ExecutionContext)
     extends ReportingContextSource {
   override def get(zReference: String)(implicit hc: HeaderCarrier): Future[ReportingContext] =
     for {
-      current             <- connector.get(zReference)
-      reportingWindowOpen <- backendConnector.isReportingWindowOpen(zReference)
-    } yield ReportingContext(current.systemDate.getOrElse(clock.currentDate), reportingWindowOpen)
+      current         <- connector.get(zReference)
+      reportingStatus <- returnsSubmissionConnector.getReportingStatus(zReference)
+    } yield ReportingContext(current.systemDate.getOrElse(clock.currentDate), reportingStatus)
 }

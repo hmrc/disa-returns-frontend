@@ -16,6 +16,7 @@
 
 package controllers.actions
 
+import models.ReportingState
 import base.SpecBase
 import models.requests.{IdentifierRequest, OptionalDataRequest}
 import org.mockito.ArgumentMatchers.{any, eq => eqTo}
@@ -49,14 +50,20 @@ class DataRetrievalActionSpec extends SpecBase with MockitoSugar {
         val result =
           action
             .callTransform(
-              IdentifierRequest(FakeRequest(), testZReference, testUserDetails, currentDate, reportingWindowOpen = true)
+              IdentifierRequest(
+                FakeRequest(),
+                testZReference,
+                testUserDetails,
+                currentDate,
+                reportingState = ReportingState.Declared
+              )
             )
             .futureValue
 
         result.zReference mustEqual testZReference
         result.userDetails mustEqual testUserDetails
         result.monthlyReturn must not be defined
-        result.reportingWindowOpen mustBe true
+        result.reportingState mustBe ReportingState.Declared
       }
     }
 
@@ -78,7 +85,7 @@ class DataRetrievalActionSpec extends SpecBase with MockitoSugar {
                 testZReference,
                 testUserDetails,
                 currentDate,
-                reportingWindowOpen = false
+                reportingState = ReportingState.WindowClosed
               )
             )
             .futureValue
@@ -86,7 +93,7 @@ class DataRetrievalActionSpec extends SpecBase with MockitoSugar {
         result.zReference mustEqual testZReference
         result.userDetails mustEqual testUserDetails
         result.monthlyReturn.value mustEqual emptyMonthlyReturn
-        result.reportingWindowOpen mustBe false
+        result.reportingState mustBe ReportingState.WindowClosed
       }
     }
   }

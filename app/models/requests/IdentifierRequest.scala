@@ -16,7 +16,7 @@
 
 package models.requests
 
-import models.UserDetails
+import models.{ReportingState, UserDetails}
 import play.api.mvc.{Request, WrappedRequest}
 
 import java.time.LocalDate
@@ -26,5 +26,5 @@ case class IdentifierRequest[A](
   zReference: String,
   userDetails: UserDetails,
   currentDate: LocalDate,
-  reportingWindowOpen: Boolean
+  reportingState: ReportingState
 ) extends WrappedRequest[A](request)

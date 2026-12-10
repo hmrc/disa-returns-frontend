@@ -16,6 +16,7 @@
 
 package services
 
+import models.ReportingState
 import base.SpecBase
 import config.FrontendAppConfig
 import connectors.DisaAccountConnector
@@ -72,7 +73,7 @@ class AuditServiceSpec extends SpecBase with MockitoSugar {
         ),
         monthlyReturn = None,
         currentDate = LocalDate.now(testReportingWindowClock),
-        reportingWindowOpen = true
+        reportingState = ReportingState.Open
       )
 
       service.auditFileUploadStarted(request, emptyMonthlyReturn).futureValue mustEqual ()
@@ -112,7 +113,7 @@ class AuditServiceSpec extends SpecBase with MockitoSugar {
         ),
         monthlyReturn = None,
         currentDate = LocalDate.now(testReportingWindowClock),
-        reportingWindowOpen = true
+        reportingState = ReportingState.Open
       )
 
       service.auditFileUploadStarted(request, emptyMonthlyReturn).futureValue mustEqual ()

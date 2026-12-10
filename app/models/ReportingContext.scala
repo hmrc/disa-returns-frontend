@@ -18,4 +18,9 @@ package models
 
 import java.time.LocalDate
 
-final case class ReportingContext(effectiveDate: LocalDate, reportingWindowOpen: Boolean)
+final case class ReportingContext(effectiveDate: LocalDate, reportingState: ReportingState)
+
+object ReportingContext {
+  def apply(effectiveDate: LocalDate, status: ReportingStatus): ReportingContext =
+    ReportingContext(effectiveDate, ReportingState.from(status))
+}

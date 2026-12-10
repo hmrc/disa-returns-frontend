@@ -16,6 +16,7 @@
 
 package controllers.actions
 
+import models.ReportingState
 import base.SpecBase
 import config.FrontendAppConfig
 import controllers.actions.JourneyGuard.Page
@@ -90,7 +91,7 @@ class JourneyGuardSpec extends SpecBase {
               testUserDetails,
               monthlyReturn,
               LocalDate.parse("2026-03-15"),
-              reportingWindowOpen = true
+              reportingState = openWindowStateFor(monthlyReturn)
             )
             val result  = guard(page).invokeBlock(request, _ => Future.successful(Ok(""))).futureValue
 
@@ -119,7 +120,7 @@ class JourneyGuardSpec extends SpecBase {
             testUserDetails,
             monthlyReturn,
             LocalDate.parse("2026-03-15"),
-            reportingWindowOpen = true
+            reportingState = openWindowStateFor(monthlyReturn)
           )
           val result  = guard
             .optionalData(MonthlyReportSubmission)
@@ -150,7 +151,7 @@ class JourneyGuardSpec extends SpecBase {
             testUserDetails,
             monthlyReturn,
             LocalDate.parse("2026-03-15"),
-            reportingWindowOpen = true
+            reportingState = openWindowStateFor(monthlyReturn)
           )
           val result  = guard
             .optionalData(Index)
@@ -167,6 +168,83 @@ class JourneyGuardSpec extends SpecBase {
       }
     }
 
+    "must redirect every page to Manage ISAs when the obligation is closed and the return is not declared" in {
+      val application = configuredApplication
+
+      running(application) {
+        val appConfig = application.injector.instanceOf[FrontendAppConfig]
+        val guard     = new JourneyGuard(appConfig)
+
+        Seq[Option[MonthlyReturn]](None, Some(nilReturn), Some(nonNilWithoutFiles), Some(nonNilWithFiles)).foreach {
+          monthlyReturn =>
+            val request = statusRequest(monthlyReturn, ReportingState.ObligationClosed)
+
+            requiredPages.foreach { page =>
+              val result = guard(page).invokeBlock(request, _ => Future.successful(Ok(""))).futureValue
+
+              result.header.status mustEqual SEE_OTHER
+              result.header.headers(LOCATION) mustEqual appConfig.manageIsasUrl
+            }
+
+            Seq(MonthlyReportSubmission, Index).foreach { page =>
+              val result = guard.optionalData(page).invokeBlock(request, _ => Future.successful(Ok(""))).futureValue
+
+              result.header.status mustEqual SEE_OTHER
+              result.header.headers(LOCATION) mustEqual appConfig.manageIsasUrl
+            }
+        }
+      }
+    }
+
+    "must only allow submission complete when the monthly return is declared" in {
+      val application = configuredApplication
+
+      running(application) {
+        val appConfig = application.injector.instanceOf[FrontendAppConfig]
+        val guard     = new JourneyGuard(appConfig)
+        val request   = statusRequest(Some(declaredReturn), ReportingState.Declared)
+
+        requiredPages.foreach { page =>
+          val result = guard(page).invokeBlock(request, _ => Future.successful(Ok(""))).futureValue
+
+          if (page == SubmissionComplete) {
+            result.header.status mustEqual OK
+          } else {
+            result.header.status mustEqual SEE_OTHER
+            result.header.headers(LOCATION) mustEqual appConfig.manageIsasUrl
+          }
+        }
+      }
+    }
+
+    "must use the reporting status declaration flag rather than the stored monthly return" in {
+      val application = configuredApplication
+
+      running(application) {
+        val appConfig = application.injector.instanceOf[FrontendAppConfig]
+        val guard     = new JourneyGuard(appConfig)
+
+        val declaredInStatus = statusRequest(Some(nilReturn), ReportingState.Declared)
+        guard(SubmissionComplete)
+          .invokeBlock(declaredInStatus, _ => Future.successful(Ok("")))
+          .futureValue
+          .header
+          .status mustEqual OK
+        val cyaResult        =
+          guard(CheckYourAnswers).invokeBlock(declaredInStatus, _ => Future.successful(Ok(""))).futureValue
+        cyaResult.header.status mustEqual SEE_OTHER
+        cyaResult.header.headers(LOCATION) mustEqual appConfig.manageIsasUrl
+
+        val notDeclaredInStatus =
+          statusRequest(Some(declaredReturn), ReportingState.Open)
+        guard(CheckYourAnswers)
+          .invokeBlock(notDeclaredInStatus, _ => Future.successful(Ok("")))
+          .futureValue
+          .header
+          .status mustEqual OK
+      }
+    }
+
     "must redirect every guarded page to Manage ISAs when the reporting window is closed" in {
       val application = configuredApplication
 
@@ -179,7 +257,7 @@ class JourneyGuardSpec extends SpecBase {
           testUserDetails,
           Some(nonNilWithFiles),
           LocalDate.parse("2026-03-05"),
-          reportingWindowOpen = false
+          reportingState = ReportingState.WindowClosed
         )
 
         requiredPages.foreach { page =>
@@ -201,6 +279,22 @@ class JourneyGuardSpec extends SpecBase {
       }
     }
   }
+
+  private def openWindowStateFor(monthlyReturn: Option[MonthlyReturn]): ReportingState =
+    if (monthlyReturn.exists(_.isDeclared)) ReportingState.Declared else ReportingState.Open
+
+  private def statusRequest(
+    monthlyReturn: Option[MonthlyReturn],
+    reportingState: ReportingState
+  ): OptionalDataRequest[?] =
+    OptionalDataRequest(
+      FakeRequest(),
+      testZReference,
+      testUserDetails,
+      monthlyReturn,
+      LocalDate.parse("2026-03-15"),
+      reportingState = reportingState
+    )
 
   private def expectedCanonicalUrl(monthlyReturn: Option[MonthlyReturn], appConfig: FrontendAppConfig): String =
     monthlyReturn match {

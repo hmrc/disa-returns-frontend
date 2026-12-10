@@ -68,26 +68,14 @@ class BackendConnectorISpec extends ISpecBase {
       |}
       |""".stripMargin
 
-  private val monthlyReturnPath         =
+  private val monthlyReturnPath    =
     s"/disa-returns-backend/monthly/$testZReference/$testTaxYear/$testMonth"
-  private val declarationPath           = s"$monthlyReturnPath/declarations"
-  private val updateNilReturnPath       = s"$monthlyReturnPath/nilReturn"
-  private val createFileUploadPath      = s"$monthlyReturnPath/files"
-  private val fileUploadPath            = s"$monthlyReturnPath/files/$testReference"
-  private val reportingWindowStatusPath =
-    s"/disa-returns-backend/reporting-window/status/$testZReference"
+  private val declarationPath      = s"$monthlyReturnPath/declarations"
+  private val updateNilReturnPath  = s"$monthlyReturnPath/nilReturn"
+  private val createFileUploadPath = s"$monthlyReturnPath/files"
+  private val fileUploadPath       = s"$monthlyReturnPath/files/$testReference"
 
   "BackendConnector" - {
-
-    "must retrieve reporting-window status from backend" in {
-      wireMockServer.stubFor(
-        get(urlEqualTo(reportingWindowStatusPath))
-          .willReturn(okJson("""{"reportingWindowOpen":true}"""))
-      )
-
-      connector.isReportingWindowOpen(testZReference)(HeaderCarrier()).futureValue mustBe true
-      wireMockServer.verify(1, getRequestedFor(urlEqualTo(reportingWindowStatusPath)))
-    }
 
     "must retrieve a stored monthly return" in {
       wireMockServer.stubFor(
