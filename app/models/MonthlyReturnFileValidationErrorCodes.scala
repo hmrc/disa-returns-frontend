@@ -19,9 +19,9 @@ package models
 import play.api.Logging
 import play.api.i18n.Messages
 
-object FileValidationErrorCodes extends Logging {
+object MonthlyReturnFileValidationErrorCodes extends Logging {
 
-  val genericMessageKey = "fileValidationErrors.generic"
+  val genericMessageKey = "monthlyReturnFileValidationErrors.generic"
 
   private val columnByCode: Map[String, Option[String]] = Map(
     "E010" -> Some("A"),
@@ -79,7 +79,12 @@ object FileValidationErrorCodes extends Logging {
     "E182" -> Some("R"),
     "E190" -> Some("S"),
     "E191" -> Some("S"),
-    "E192" -> Some("S")
+    "E192" -> Some("S"),
+    "E193" -> Some("J"),
+    "E194" -> Some("I"),
+    "E195" -> Some("O"),
+    "E196" -> Some("M"),
+    "E197" -> Some("N")
   )
 
   def cellReference(errorCode: String, rowNumber: Int): String =
@@ -89,7 +94,7 @@ object FileValidationErrorCodes extends Logging {
     }
 
   def messageKey(errorCode: String)(implicit messages: Messages): String = {
-    val messageKey = s"fileValidationErrors.$errorCode"
+    val messageKey = s"monthlyReturnFileValidationErrors.$errorCode"
 
     if (messages.isDefinedAt(messageKey)) {
       messageKey
@@ -99,7 +104,8 @@ object FileValidationErrorCodes extends Logging {
   }
 
   def warnForUnknownCodes(errorCodes: Seq[String], reference: String)(implicit messages: Messages): Unit =
-    errorCodes.distinct.filterNot(code => messages.isDefinedAt(s"fileValidationErrors.$code")).foreach { code =>
-      logger.warn(s"Unknown file validation error code [$code] for upload reference [$reference]")
+    errorCodes.distinct.filterNot(code => messages.isDefinedAt(s"monthlyReturnFileValidationErrors.$code")).foreach {
+      code =>
+        logger.warn(s"Unknown file validation error code [$code] for upload reference [$reference]")
     }
 }
