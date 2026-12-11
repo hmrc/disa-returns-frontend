@@ -234,11 +234,11 @@ monthlyReturnFileValidationErrors.E182 = You entered an incorrect reason for the
 monthlyReturnFileValidationErrors.E190 = Select the reason for the closure of the LISA account and date of the closure
 monthlyReturnFileValidationErrors.E191 = You entered an incorrect reason for the closure of your LISA product. Select from the options
 monthlyReturnFileValidationErrors.E192 = You entered an incorrect reason for the closure of your LISA product. Select from the options
-monthlyReturnFileValidationErrors.E193 = You have used a value that isn’t recognised. Transfer Out value should be between 0 and 99999999999999.98
-monthlyReturnFileValidationErrors.E194 = You have used a value that isn’t recognised. Transfer In value should be between 0 and 99999999999999.98
-monthlyReturnFileValidationErrors.E195 = You have used a value that isn’t recognised. Lisa Bonus Claim value should be between -99999999999999.98 and 99999999999999.98
-monthlyReturnFileValidationErrors.E196 = You have used a value that isn’t recognised. Current Year Subscription value should be between 0 and 99999999999999.98
-monthlyReturnFileValidationErrors.E197 = You have used a value that isn’t recognised. Lisa Qualifying Addition value should be between -99999999999999.98 and 99999999999999.98
+monthlyReturnFileValidationErrors.E193 = You have used a value that isn’t recognised. The total value transferred out must be between £0.00 and £99,999,999,999,999.98
+monthlyReturnFileValidationErrors.E194 = You have used a value that isn’t recognised. The transfer in value must be between £0.00 and £99,999,999,999,999.98
+monthlyReturnFileValidationErrors.E195 = You have used a value that isn’t recognised. The amount being claimed as a LISA bonus must be between -£99,999,999,999,999.98 and £99,999,999,999,999.98
+monthlyReturnFileValidationErrors.E196 = You have used a value that isn’t recognised. The value of subscriptions transferred into this ISA account in the current year must be between £0.00 and £99,999,999,999,999.98
+monthlyReturnFileValidationErrors.E197 = You have used a value that isn’t recognised. The value that qualifies for a LISA bonus should be between -£99,999,999,999,999.98 and £99,999,999,999,999.98
 monthlyReturnFileValidationErrors.generic = There is a problem with this entry
 
 submissionComplete.title = Submission complete
