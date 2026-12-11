@@ -102,9 +102,9 @@ class FileValidationErrorsControllerSpec extends SpecBase {
       val application   = applicationBuilder(monthlyReturn = Some(monthlyReturn)).build()
 
       running(application) {
-        val request                   = FakeRequest(GET, routes.FileValidationErrorsController.onPageLoad(testReference).url)
-        val result                    = route(application, request).value
-        val view                      = application.injector.instanceOf[FileValidationErrorsView]
+        val request                             = FakeRequest(GET, routes.FileValidationErrorsController.onPageLoad(testReference).url)
+        val result                              = route(application, request).value
+        val view                                = application.injector.instanceOf[FileValidationErrorsView]
         implicit val implicitMessages: Messages = messages(application)
 
         val expectedErrors = twentyFiveInlineErrors.flatMap { inlineError =>
