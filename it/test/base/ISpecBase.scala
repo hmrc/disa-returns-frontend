@@ -50,15 +50,18 @@ trait ISpecBase
     val port = wireMockServer.port()
 
     new GuiceApplicationBuilder().configure(
-      "microservice.services.auth.protocol"                 -> "http",
-      "microservice.services.auth.host"                     -> "localhost",
-      "microservice.services.auth.port"                     -> port,
-      "microservice.services.disa-account.protocol"         -> "http",
-      "microservice.services.disa-account.host"             -> "localhost",
-      "microservice.services.disa-account.port"             -> port,
-      "microservice.services.disa-returns-backend.protocol" -> "http",
-      "microservice.services.disa-returns-backend.host"     -> "localhost",
-      "microservice.services.disa-returns-backend.port"     -> port
+      "microservice.services.auth.protocol"                    -> "http",
+      "microservice.services.auth.host"                        -> "localhost",
+      "microservice.services.auth.port"                        -> port,
+      "microservice.services.disa-account.protocol"            -> "http",
+      "microservice.services.disa-account.host"                -> "localhost",
+      "microservice.services.disa-account.port"                -> port,
+      "microservice.services.disa-returns-backend.protocol"    -> "http",
+      "microservice.services.disa-returns-backend.host"        -> "localhost",
+      "microservice.services.disa-returns-backend.port"        -> port,
+      "microservice.services.disa-returns-submission.protocol" -> "http",
+      "microservice.services.disa-returns-submission.host"     -> "localhost",
+      "microservice.services.disa-returns-submission.port"     -> port
     )
   }
 

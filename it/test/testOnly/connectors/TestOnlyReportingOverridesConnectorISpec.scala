@@ -19,14 +19,16 @@ package testOnly.connectors
 import base.ISpecBase
 import com.github.tomakehurst.wiremock.client.WireMock.*
 import testOnly.forms.TestOnlyReportingOverrides
-import uk.gov.hmrc.http.HeaderCarrier
+import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 
 import java.time.LocalDate
 
 class TestOnlyReportingOverridesConnectorISpec extends ISpecBase {
   private lazy val connector = inject[TestOnlyReportingOverridesConnector]
 
-  private val path = s"/disa-returns-backend/test-only/overrides/$testZReference"
+  private val overridesPath = "/disa-returns-submission/test-only/overrides"
+  private val path          = s"$overridesPath/$testZReference"
+  private val deletePath    = s"$overridesPath/delete"
 
   "TestOnlyReportingOverridesConnector.get" - {
     "must get the typed aggregate overrides exactly once" in {
@@ -64,14 +66,8 @@ class TestOnlyReportingOverridesConnectorISpec extends ISpecBase {
   }
 
   "TestOnlyReportingOverridesConnector.set" - {
-    "must replace all overrides with one PUT" in {
-      wireMockServer.stubFor(
-        put(urlEqualTo(path)).willReturn(
-          okJson(
-            s"""{"zReference":"$testZReference","clock":{"date":"2026-06-17"},"reportingWindow":{"startDate":"2026-06-06T00:00:00Z","endDate":"2026-06-19T23:59:59.999999999Z"}}"""
-          )
-        )
-      )
+    "must replace all overrides for that reference with one PUT" in {
+      wireMockServer.stubFor(put(urlEqualTo(overridesPath)).willReturn(noContent()))
       val overrides = TestOnlyReportingOverrides(
         LocalDate.parse("2026-06-06"),
         LocalDate.parse("2026-06-19"),
@@ -82,22 +78,16 @@ class TestOnlyReportingOverridesConnectorISpec extends ISpecBase {
 
       wireMockServer.verify(
         1,
-        putRequestedFor(urlEqualTo(path)).withRequestBody(
+        putRequestedFor(urlEqualTo(overridesPath)).withRequestBody(
           equalToJson(
-            """{"clock":{"date":"2026-06-17"},"reportingWindow":{"startDate":"2026-06-06T00:00:00Z","endDate":"2026-06-19T23:59:59.999999999Z"}}"""
+            s"""{"zReferences":["$testZReference"],"clock":{"date":"2026-06-17"},"reportingWindow":{"startDate":"2026-06-06T00:00:00Z","endDate":"2026-06-19T23:59:59.999999999Z"}}"""
           )
         )
       )
     }
 
     "must send a null clock when the optional system date is empty" in {
-      wireMockServer.stubFor(
-        put(urlEqualTo(path)).willReturn(
-          okJson(
-            s"""{"zReference":"$testZReference","clock":null,"reportingWindow":{"startDate":"2026-06-06T00:00:00Z","endDate":"2026-06-19T23:59:59.999999999Z"}}"""
-          )
-        )
-      )
+      wireMockServer.stubFor(put(urlEqualTo(overridesPath)).willReturn(noContent()))
       val overrides = TestOnlyReportingOverrides(
         LocalDate.parse("2026-06-06"),
         LocalDate.parse("2026-06-19"),
@@ -108,26 +98,37 @@ class TestOnlyReportingOverridesConnectorISpec extends ISpecBase {
 
       wireMockServer.verify(
         1,
-        putRequestedFor(urlEqualTo(path)).withRequestBody(
+        putRequestedFor(urlEqualTo(overridesPath)).withRequestBody(
           equalToJson(
-            """{"clock":null,"reportingWindow":{"startDate":"2026-06-06T00:00:00Z","endDate":"2026-06-19T23:59:59.999999999Z"}}"""
+            s"""{"zReferences":["$testZReference"],"clock":null,"reportingWindow":{"startDate":"2026-06-06T00:00:00Z","endDate":"2026-06-19T23:59:59.999999999Z"}}"""
           )
         )
       )
     }
+
+    "must fail when submission rejects the replacement" in {
+      wireMockServer.stubFor(put(urlEqualTo(overridesPath)).willReturn(badRequest()))
+      val overrides = TestOnlyReportingOverrides(
+        LocalDate.parse("2026-06-06"),
+        LocalDate.parse("2026-06-19"),
+        None
+      )
+
+      connector.set(testZReference, overrides)(HeaderCarrier()).failed.futureValue mustBe an[UpstreamErrorResponse]
+    }
   }
 
   "TestOnlyReportingOverridesConnector.reset" - {
-    "must reset all overrides with one DELETE" in {
-      wireMockServer.stubFor(
-        delete(urlEqualTo(path)).willReturn(
-          okJson(s"""{"zReference":"$testZReference","clock":null,"reportingWindow":null}""")
-        )
-      )
+    "must delete the overrides for that reference with one POST" in {
+      wireMockServer.stubFor(post(urlEqualTo(deletePath)).willReturn(noContent()))
 
       connector.reset(testZReference)(HeaderCarrier()).futureValue
 
-      wireMockServer.verify(1, deleteRequestedFor(urlEqualTo(path)))
+      wireMockServer.verify(
+        1,
+        postRequestedFor(urlEqualTo(deletePath))
+          .withRequestBody(equalToJson(s"""{"zReferences":["$testZReference"]}"""))
+      )
     }
   }
 }

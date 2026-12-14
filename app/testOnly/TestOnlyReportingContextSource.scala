@@ -26,7 +26,7 @@ import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
-class TestOnlyBackendReportingContextSource @Inject() (
+class TestOnlyReportingContextSource @Inject() (
   connector: TestOnlyReportingOverridesConnector,
   clock: SystemClock,
   returnsSubmissionConnector: ReturnsSubmissionConnector

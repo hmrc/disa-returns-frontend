@@ -5,8 +5,9 @@ Play frontend for submitting monthly DISA returns.
 
 ### Before running the app
 
-Monthly-return data and test-only override state are accessed through `disa-returns-backend`. This frontend does not
-persist that data itself and does not require a local MongoDB instance.
+Monthly-return data is accessed through `disa-returns-backend`. Reporting status and test-only override state are
+read from `disa-returns-submission`. This frontend does not persist that data itself and does not require a local
+MongoDB instance.
 
 ## Running the app
 ### Service manager
@@ -74,7 +75,8 @@ sbt it/test
 
 ### Test-only reporting overrides
 
-Start both `disa-returns-submission` and `disa-returns-backend` from their repositories with the test-only router:
+Start `disa-returns-submission` from its repository with the test-only router. Start `disa-returns-backend` the
+same way if the journey needs the backend to observe the clock override:
 
 ```bash
 sbt run -Dapplication.router=testOnlyDoNotUseInAppConf.Routes
@@ -82,7 +84,7 @@ sbt run -Dapplication.router=testOnlyDoNotUseInAppConf.Routes
 
 Then run the same command from this frontend repository.
 
-On the frontend, enabling the test-only router both exposes the test-only page and selects the backend-driven
+On the frontend, enabling the test-only router both exposes the test-only page and selects the override-aware
 reporting-context binding.
 
 > **Note**  
@@ -99,11 +101,11 @@ build Upscan callback URLs, render reporting-period content, and populate audit 
 reporting-window boolean and do not perform another source or HTTP call.
 
 With the normal router, `SystemReportingContextSource` gets the effective date from the frontend's local UTC
-`SystemClock` and gets authoritative reporting-window status from
-`GET /disa-returns-backend/reporting-window/status/:zReference`. With the test-only router,
-`TestOnlyBackendReportingContextSource` reads the optional date from one backend aggregate overrides GET, falls back to the
-frontend's local `SystemClock` when no clock override exists, and gets reporting-window status through the same normal
-backend status endpoint used in production.
+`SystemClock` and gets authoritative reporting status from
+`GET /disa-returns-submission/monthly/:zReference/reporting-status`. With the test-only router,
+`TestOnlyReportingContextSource` reads the optional date from one
+`GET /disa-returns-submission/test-only/overrides/:zReference`, falls back to the frontend's local `SystemClock` when no
+clock override exists, and gets reporting status through the same reporting-status endpoint used in production.
 
 ### Override page
 
@@ -123,7 +125,8 @@ All three routes use the authentication rules above. Overrides are scoped to the
 the agent's selected client ZReference; the page does not accept an arbitrary ZReference.
 
 Reporting-window start and end dates are required, and the start must be on or before the end. A submission replaces
-all overrides with one `PUT` to `/disa-returns-backend/test-only/overrides/:zReference`. The reporting window is sent as
+all overrides with one `PUT` to `/disa-returns-submission/test-only/overrides`, with the ZReference as the only entry in
+`zReferences`. The reporting window is sent as
 an inclusive UTC interval from the start of the first date through the end of the final date. The system date is
 optional:
 
@@ -131,12 +134,13 @@ optional:
 - leaving it empty resets the clock override while still setting the reporting-window override
 - **Reset overrides** clears both overrides
 
-Reloading the page uses one aggregate `GET` to read active override values from backend, then repopulates the
-corresponding inputs. System-date inputs stay empty when no clock override is active. Reset uses one aggregate `DELETE`.
+Reloading the page uses one `GET /disa-returns-submission/test-only/overrides/:zReference` to read active override
+values, then repopulates the corresponding inputs. System-date inputs stay empty when no clock override is active.
+Reset uses one `POST /disa-returns-submission/test-only/overrides/delete` for the ZReference.
 
-The frontend does not persist override state and does not call `disa-returns-submission` directly. Test-only override
-state uses the aggregate overrides endpoint on `disa-returns-backend`; reporting-window status always uses the normal
-backend status endpoint.
+The frontend does not persist override state. `disa-returns-submission` owns it, and the frontend calls its test-only
+overrides endpoints directly; those endpoints are unauthenticated. Reporting status always uses the normal
+reporting-status endpoint.
 
 ### Relevant configuration
 
@@ -145,6 +149,7 @@ backend status endpoint.
 | `features.agent-authentication-enabled` | `true` locally; `false` in app-config-base | Allow agent authentication when enabled; redirect agents to the unauthorised page when disabled. |
 | `application.router` | unset | Use `testOnlyDoNotUseInAppConf.Routes` to expose test-only routes and select the aggregate-aware reporting-context source. |
 | `microservice.services.disa-returns-backend.port` | `1207` | Backend service port. |
+| `microservice.services.disa-returns-submission.port` | `12103` | Submission service port, for reporting status and test-only overrides. |
 
 ### Before you commit
 

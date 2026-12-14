@@ -30,8 +30,8 @@ import services.SystemClock
 import java.time.LocalDate
 import scala.concurrent.Future
 
-class TestOnlyBackendReportingContextSourceSpec extends SpecBase with ReportingStatusFixtures {
-  "TestOnlyBackendReportingContextSource" - {
+class TestOnlyReportingContextSourceSpec extends SpecBase with ReportingStatusFixtures {
+  "TestOnlyReportingContextSource" - {
     "must combine the clock override with the submission reporting status" in {
       val connector                  = mock[TestOnlyReportingOverridesConnector]
       val returnsSubmissionConnector = mock[ReturnsSubmissionConnector]
@@ -46,7 +46,7 @@ class TestOnlyBackendReportingContextSourceSpec extends SpecBase with ReportingS
       )
       when(returnsSubmissionConnector.getReportingStatus(eqTo(testZReference))(any()))
         .thenReturn(Future.successful(testReportingStatus(reportingWindowOpen = false, obligationClosed = true)))
-      val source                     = new TestOnlyBackendReportingContextSource(
+      val source                     = new TestOnlyReportingContextSource(
         connector,
         new SystemClock(testReportingWindowClock),
         returnsSubmissionConnector
@@ -68,7 +68,7 @@ class TestOnlyBackendReportingContextSourceSpec extends SpecBase with ReportingS
         .thenReturn(Future.successful(CurrentOverrides(systemDate = None, reportingWindow = None)))
       when(returnsSubmissionConnector.getReportingStatus(eqTo(testZReference))(any()))
         .thenReturn(Future.successful(testReportingStatus(monthlyReturnDeclared = true)))
-      val source                     = new TestOnlyBackendReportingContextSource(
+      val source                     = new TestOnlyReportingContextSource(
         connector,
         new SystemClock(testReportingWindowClock),
         returnsSubmissionConnector
