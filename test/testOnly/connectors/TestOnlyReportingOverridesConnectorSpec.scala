@@ -22,7 +22,7 @@ import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar.mock
 import play.api.http.HttpVerbs.*
-import play.api.http.Status.{OK, SERVICE_UNAVAILABLE}
+import play.api.http.Status.{BAD_REQUEST, NO_CONTENT, OK, SERVICE_UNAVAILABLE}
 import play.api.libs.json.*
 import testOnly.connectors.TestOnlyReportingOverridesConnector.CurrentOverrides
 import testOnly.forms.TestOnlyReportingOverrides
@@ -37,9 +37,11 @@ class TestOnlyReportingOverridesConnectorSpec extends SpecBase {
   private val reportingWindowField = "reportingWindow"
   private val endDateField         = "endDate"
 
-  private val baseUrl         = "http://localhost:1207"
-  private val endpoint        = s"$baseUrl/disa-returns-backend/test-only/overrides/$testZReference"
+  private val baseUrl         = "http://localhost:12103"
+  private val overridesUrl    = s"$baseUrl/disa-returns-submission/test-only/overrides"
+  private val endpoint        = s"$overridesUrl/$testZReference"
   private val endpointUrl     = url"$endpoint"
+  private val deleteEndpoint  = s"$overridesUrl/delete"
   private val leapDay         = LocalDate.of(2028, 2, 29)
   private val emptyOverrides  = Json.obj("zReference" -> testZReference)
   private val singleDayWindow = Json.obj(
@@ -49,10 +51,10 @@ class TestOnlyReportingOverridesConnectorSpec extends SpecBase {
 
   private trait TestSetup extends HttpClientTestSetup {
     val appConfig = mock[FrontendAppConfig]
-    when(appConfig.disaReturnsBackendBaseUrl).thenReturn(baseUrl)
+    when(appConfig.disaReturnsSubmissionBaseUrl).thenReturn(baseUrl)
     when(httpClient.get(any())(any())).thenReturn(requestBuilder)
     when(httpClient.put(any())(any())).thenReturn(requestBuilder)
-    when(httpClient.delete(any())(any())).thenReturn(requestBuilder)
+    when(httpClient.post(any())(any())).thenReturn(requestBuilder)
     when(requestBuilder.withBody(any[JsValue]())(any(), any(), any())).thenReturn(requestBuilder)
 
     val connector = new TestOnlyReportingOverridesConnector(httpClient, appConfig)
@@ -101,27 +103,40 @@ class TestOnlyReportingOverridesConnectorSpec extends SpecBase {
       (Some(leapDay), Json.obj(dateField -> leapDay.toString), "set"),
       (None, JsNull, "clear")
     ).foreach { case (systemDate, expectedClock, operation) =>
-      s"must $operation the clock and send the entire leap day as an inclusive UTC window" in new TestSetup {
-        val expectedBody = Json.obj(clockField -> expectedClock, reportingWindowField -> singleDayWindow)
-        respondWith(PUT, endpoint, HttpResponse(OK, emptyOverrides ++ expectedBody, Map.empty))
+      s"must $operation the clock and send the entire leap day as an inclusive UTC window for that reference" in new TestSetup {
+        val expectedBody = Json.obj(
+          "zReferences"        -> Seq(testZReference),
+          clockField           -> expectedClock,
+          reportingWindowField -> singleDayWindow
+        )
+        respondWith(PUT, overridesUrl, HttpResponse(NO_CONTENT))
 
         connector.set(testZReference, TestOnlyReportingOverrides(leapDay, leapDay, systemDate)).futureValue
-        verify(httpClient).put(endpointUrl)
+        verify(httpClient).put(eqTo(url"$overridesUrl"))(any())
         verify(requestBuilder).withBody(eqTo(expectedBody))(any(), any(), any())
       }
+    }
+
+    "must fail rather than report success when submission rejects the replacement" in new TestSetup {
+      respondWith(PUT, overridesUrl, HttpResponse(BAD_REQUEST))
+
+      val error = connector.set(testZReference, TestOnlyReportingOverrides(leapDay, leapDay, None)).failed.futureValue
+      error mustBe an[UpstreamErrorResponse]
+      error.asInstanceOf[UpstreamErrorResponse].statusCode mustBe BAD_REQUEST
     }
   }
 
   "TestOnlyReportingOverridesConnector.reset" - {
-    "must delete the override aggregate for that reference" in new TestSetup {
-      respondWith(DELETE, endpoint, HttpResponse(OK, emptyOverrides, Map.empty))
+    "must delete the override aggregate for that reference only" in new TestSetup {
+      respondWith(POST, deleteEndpoint, HttpResponse(NO_CONTENT))
 
       connector.reset(testZReference).futureValue
-      verify(httpClient).delete(endpointUrl)
+      verify(httpClient).post(eqTo(url"$deleteEndpoint"))(any())
+      verify(requestBuilder).withBody(eqTo(Json.obj("zReferences" -> Seq(testZReference))))(any(), any(), any())
     }
 
-    "must fail rather than report a reset when the backend is unavailable" in new TestSetup {
-      respondWith(DELETE, endpoint, HttpResponse(SERVICE_UNAVAILABLE))
+    "must fail rather than report a reset when submission is unavailable" in new TestSetup {
+      respondWith(POST, deleteEndpoint, HttpResponse(SERVICE_UNAVAILABLE))
 
       val error = connector.reset(testZReference).failed.futureValue
       error mustBe an[UpstreamErrorResponse]
