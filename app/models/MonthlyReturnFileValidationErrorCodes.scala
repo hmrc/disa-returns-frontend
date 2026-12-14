@@ -26,6 +26,7 @@ object MonthlyReturnFileValidationErrorCodes extends Logging {
   private val columnByCode: Map[String, Option[String]] = Map(
     "E010" -> Some("A"),
     "E011" -> Some("A"),
+    "E012" -> Some("A"),
     "E020" -> Some("B"),
     "E021" -> Some("B"),
     "E022" -> Some("B"),
