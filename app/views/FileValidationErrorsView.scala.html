@@ -25,17 +25,17 @@
 
 @(errors: Seq[FileValidationError])(implicit request: Request[_], messages: Messages)
 
-@layout(pageTitle = titleNoForm(messages("fileValidationErrors.title")), showBackLink = false) {
+@layout(pageTitle = titleNoForm(messages("monthlyReturnFileValidationErrors.title")), showBackLink = false) {
 
-    <h1 class="govuk-heading-l">@messages("fileValidationErrors.heading")</h1>
+    <h1 class="govuk-heading-l">@messages("monthlyReturnFileValidationErrors.heading")</h1>
 
     <div class="govuk-body">
-    <p>@messages("fileValidationErrors.p1")</p>
+    <p>@messages("monthlyReturnFileValidationErrors.p1")</p>
 
     @govukTable(Table(
         head = Some(Seq(
-            HeadCell(content = Text(messages("fileValidationErrors.table.cell"))),
-            HeadCell(content = Text(messages("fileValidationErrors.table.error")))
+            HeadCell(content = Text(messages("monthlyReturnFileValidationErrors.table.cell"))),
+            HeadCell(content = Text(messages("monthlyReturnFileValidationErrors.table.error")))
         )),
         rows = errors.map { error =>
             Seq(
@@ -46,7 +46,7 @@
     ))
 
     @govukButton(Button(
-        content = Text(messages("fileValidationErrors.button")),
+        content = Text(messages("monthlyReturnFileValidationErrors.button")),
         href = Some(UploadFileController.onPageLoad().url)
     ))
     </div>
