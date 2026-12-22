@@ -17,12 +17,12 @@
 package controllers
 
 import controllers.actions.IdentifierAction
-import navigation.FileProcessingDecision.{Completed, Failed, Processing}
+import navigation.FileProcessingDecision.*
 import navigation.FileUploadResultNavigator
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.libs.json.Json
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, Result}
+import play.api.mvc.*
 import services.StorageService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.{FileProcessingProgressView, FileProcessingView}

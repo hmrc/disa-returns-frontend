@@ -19,7 +19,7 @@ package controllers
 import base.SpecBase
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import views.html.{DuplicateFileUploadView, EmptyUploadedFileView, FileContainsVirusView, FilePasswordProtectedView, FileUploadFailedView, InvalidFileTypeView}
+import views.html.*
 
 class FileUploadErrorControllerSpec extends SpecBase {
 

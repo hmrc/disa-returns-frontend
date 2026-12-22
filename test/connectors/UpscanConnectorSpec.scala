@@ -19,7 +19,7 @@ package connectors
 import base.SpecBase
 import models.upscan.*
 import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito.{atLeastOnce, verify, when}
+import org.mockito.Mockito.*
 import org.scalatest.matchers.should.Matchers.shouldBe
 import uk.gov.hmrc.http.UpstreamErrorResponse
 

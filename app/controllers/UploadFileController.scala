@@ -18,13 +18,13 @@ package controllers
 
 import config.FrontendAppConfig
 import controllers.actions.JourneyGuard.Page
-import controllers.actions.{DataRetrievalAction, IdentifierAction, JourneyGuard}
+import controllers.actions.*
 import handlers.ErrorHandler
 import models.upscan.UploadError
 import play.api.http.Status.UNPROCESSABLE_ENTITY
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import play.api.mvc.*
 import services.{StorageService, UpscanService}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import uk.gov.hmrc.http.UpstreamErrorResponse

@@ -20,7 +20,7 @@ import base.ISpecBase
 import com.github.tomakehurst.wiremock.client.WireMock.{status as _, *}
 import config.FrontendAppConfig
 import controllers.routes
-import models.{ReportingContext, ReportingState, UserDetails}
+import models.*
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{verifyNoInteractions, when}
 import play.api.inject.bind

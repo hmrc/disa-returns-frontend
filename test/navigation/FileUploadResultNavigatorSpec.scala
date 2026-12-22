@@ -19,7 +19,7 @@ package navigation
 import base.SpecBase
 import controllers.routes
 import models.*
-import navigation.FileProcessingDecision.{Completed, Failed, Processing}
+import navigation.FileProcessingDecision.*
 import play.api.mvc.Call
 import play.api.test.Helpers.running
 

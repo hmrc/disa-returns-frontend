@@ -18,13 +18,13 @@ package controllers
 
 import com.google.inject.Inject
 import controllers.actions.JourneyGuard.Page
-import controllers.actions.{DataRetrievalAction, IdentifierAction, JourneyGuard}
+import controllers.actions.*
 import handlers.ErrorHandler
-import models.{FileValidationError, InlineError, MonthlyReturnFileValidationErrorCodes}
-import navigation.FileProcessingDecision.{Completed, Failed, Processing}
+import models.*
+import navigation.FileProcessingDecision.*
 import navigation.FileUploadResultNavigator
-import play.api.i18n.{I18nSupport, Messages, MessagesApi}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, RequestHeader, Result}
+import play.api.i18n.*
+import play.api.mvc.*
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.FileValidationErrorsView
 

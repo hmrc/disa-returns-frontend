@@ -17,12 +17,12 @@
 package controllers
 
 import controllers.actions.JourneyGuard.Page
-import controllers.actions.{DataRetrievalAction, IdentifierAction, JourneyGuard}
+import controllers.actions.*
 import forms.UploadedReportFilesFormProvider
 import navigation.Navigator
 import pages.UploadedReportFilesPage
 import play.api.i18n.{I18nSupport, MessagesApi}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import play.api.mvc.*
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.UploadedReportFilesView
 

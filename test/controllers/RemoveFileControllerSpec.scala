@@ -18,9 +18,9 @@ package controllers
 
 import base.SpecBase
 import forms.RemoveFileFormProvider
-import models.{FileUpload, FileUploadDetails, FileUploadStatus}
+import models.*
 import org.mockito.ArgumentMatchers.{any, eq => eqTo}
-import org.mockito.Mockito.{verify, verifyNoInteractions, when}
+import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar.mock
 import play.api.inject.bind
 import play.api.test.FakeRequest

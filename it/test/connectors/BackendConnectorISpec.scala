@@ -19,7 +19,7 @@ package connectors
 import base.ISpecBase
 import com.github.tomakehurst.wiremock.client.WireMock.*
 import models.*
-import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
+import uk.gov.hmrc.http.*
 
 class BackendConnectorISpec extends ISpecBase {
 
@@ -99,6 +99,18 @@ class BackendConnectorISpec extends ISpecBase {
       result must not be defined
     }
 
+    "must fail when retrieve returns a server error" in {
+      wireMockServer.stubFor(
+        get(urlEqualTo(monthlyReturnPath))
+          .willReturn(serverError())
+      )
+
+      val result = connector.retrieve(testZReference, testTaxYear, testMonth)(HeaderCarrier()).failed.futureValue
+
+      result mustBe an[UpstreamErrorResponse]
+      result.asInstanceOf[UpstreamErrorResponse].statusCode mustBe 500
+    }
+
     "must create a monthly return" in {
       wireMockServer.stubFor(
         post(urlEqualTo(monthlyReturnPath))
@@ -117,6 +129,35 @@ class BackendConnectorISpec extends ISpecBase {
       )
     }
 
+    "must fail when creating a monthly return returns a server error" in {
+      wireMockServer.stubFor(
+        post(urlEqualTo(monthlyReturnPath))
+          .willReturn(serverError())
+      )
+
+      val result = connector
+        .createMonthlyReturn(true, testZReference, testTaxYear, testMonth)(HeaderCarrier())
+        .failed
+        .futureValue
+
+      result mustBe an[UpstreamErrorResponse]
+      result.asInstanceOf[UpstreamErrorResponse].statusCode mustBe 500
+    }
+
+    "must fail when creating a monthly return returns an invalid response body" in {
+      wireMockServer.stubFor(
+        post(urlEqualTo(monthlyReturnPath))
+          .willReturn(created().withHeader("Content-Type", "application/json").withBody("""{"unexpected": true}"""))
+      )
+
+      val result = connector
+        .createMonthlyReturn(true, testZReference, testTaxYear, testMonth)(HeaderCarrier())
+        .failed
+        .futureValue
+
+      result mustBe a[JsValidationException]
+    }
+
     "must update nilReturn on an existing monthly return" in {
       wireMockServer.stubFor(
         put(urlEqualTo(updateNilReturnPath))
@@ -133,6 +174,23 @@ class BackendConnectorISpec extends ISpecBase {
         putRequestedFor(urlEqualTo(updateNilReturnPath))
           .withRequestBody(equalToJson(updateRequestJson))
       )
+    }
+
+    Seq(404, 500).foreach { status =>
+      s"must fail when updating nilReturn returns status $status" in {
+        wireMockServer.stubFor(
+          put(urlEqualTo(updateNilReturnPath))
+            .willReturn(aResponse().withStatus(status))
+        )
+
+        val result = connector
+          .updateNilReturn(true, testZReference, testTaxYear, testMonth)(HeaderCarrier())
+          .failed
+          .futureValue
+
+        result mustBe an[UpstreamErrorResponse]
+        result.asInstanceOf[UpstreamErrorResponse].statusCode mustBe status
+      }
     }
 
     "must create a file upload" in {
@@ -167,6 +225,21 @@ class BackendConnectorISpec extends ISpecBase {
       result mustBe a[UpstreamErrorResponse]
     }
 
+    "must fail when creating a file upload returns an unexpected success status" in {
+      wireMockServer.stubFor(
+        post(urlEqualTo(createFileUploadPath))
+          .willReturn(ok())
+      )
+
+      val result = connector
+        .createFileUpload(testZReference, testTaxYear, testMonth, testReference)(HeaderCarrier())
+        .failed
+        .futureValue
+
+      result mustBe an[UpstreamErrorResponse]
+      result.asInstanceOf[UpstreamErrorResponse].statusCode mustBe 200
+    }
+
     "must declare a monthly return" in {
       wireMockServer.stubFor(
         post(urlEqualTo(declarationPath))
@@ -194,6 +267,21 @@ class BackendConnectorISpec extends ISpecBase {
         .futureValue
 
       result mustBe a[UpstreamErrorResponse]
+    }
+
+    "must fail when declaring a monthly return returns an unexpected success status" in {
+      wireMockServer.stubFor(
+        post(urlEqualTo(declarationPath))
+          .willReturn(ok())
+      )
+
+      val result = connector
+        .declareMonthlyReturn(testZReference, testTaxYear, testMonth)(HeaderCarrier())
+        .failed
+        .futureValue
+
+      result mustBe an[UpstreamErrorResponse]
+      result.asInstanceOf[UpstreamErrorResponse].statusCode mustBe 200
     }
 
     "must retrieve a file upload with its row-level validation details" in {
@@ -243,6 +331,18 @@ class BackendConnectorISpec extends ISpecBase {
       connector
         .getFileUpload(testZReference, testTaxYear, testMonth, testReference)(HeaderCarrier())
         .futureValue mustBe None
+    }
+
+    "must fail when retrieving a file upload returns a server error" in {
+      wireMockServer.stubFor(get(urlEqualTo(fileUploadPath)).willReturn(serverError()))
+
+      val result = connector
+        .getFileUpload(testZReference, testTaxYear, testMonth, testReference)(HeaderCarrier())
+        .failed
+        .futureValue
+
+      result mustBe an[UpstreamErrorResponse]
+      result.asInstanceOf[UpstreamErrorResponse].statusCode mustBe 500
     }
 
     "must delete a file upload" in {

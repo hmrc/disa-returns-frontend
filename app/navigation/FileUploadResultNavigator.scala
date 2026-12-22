@@ -18,7 +18,7 @@ package navigation
 
 import config.FrontendAppConfig
 import controllers.routes
-import models.{FileUpload, FileUploadStatus, FileUploadValidationStatus, InvalidFileReason}
+import models.*
 import play.api.mvc.Call
 
 import javax.inject.{Inject, Singleton}

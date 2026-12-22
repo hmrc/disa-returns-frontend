@@ -61,7 +61,10 @@ trait ISpecBase
       "microservice.services.disa-returns-backend.port"        -> port,
       "microservice.services.disa-returns-submission.protocol" -> "http",
       "microservice.services.disa-returns-submission.host"     -> "localhost",
-      "microservice.services.disa-returns-submission.port"     -> port
+      "microservice.services.disa-returns-submission.port"     -> port,
+      "microservice.services.upscan-initiate.protocol"         -> "http",
+      "microservice.services.upscan-initiate.host"             -> "localhost",
+      "microservice.services.upscan-initiate.port"             -> port
     )
   }
 

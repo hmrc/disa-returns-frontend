@@ -63,6 +63,17 @@ class TestOnlyReportingOverridesConnectorISpec extends ISpecBase {
       current.systemDate mustBe None
       current.reportingWindow mustBe None
     }
+
+    Seq(404, 500).foreach { status =>
+      s"must fail when submission returns status $status" in {
+        wireMockServer.stubFor(get(urlEqualTo(path)).willReturn(aResponse().withStatus(status)))
+
+        val error = connector.get(testZReference)(HeaderCarrier()).failed.futureValue
+
+        error mustBe an[UpstreamErrorResponse]
+        error.asInstanceOf[UpstreamErrorResponse].statusCode mustBe status
+      }
+    }
   }
 
   "TestOnlyReportingOverridesConnector.set" - {
@@ -129,6 +140,15 @@ class TestOnlyReportingOverridesConnectorISpec extends ISpecBase {
         postRequestedFor(urlEqualTo(deletePath))
           .withRequestBody(equalToJson(s"""{"zReferences":["$testZReference"]}"""))
       )
+    }
+
+    "must fail when submission cannot delete the overrides" in {
+      wireMockServer.stubFor(post(urlEqualTo(deletePath)).willReturn(serviceUnavailable()))
+
+      val error = connector.reset(testZReference)(HeaderCarrier()).failed.futureValue
+
+      error mustBe an[UpstreamErrorResponse]
+      error.asInstanceOf[UpstreamErrorResponse].statusCode mustBe 503
     }
   }
 }

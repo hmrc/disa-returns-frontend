@@ -19,7 +19,7 @@ package testOnly.controllers
 import handlers.ErrorHandler
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents, RequestHeader, Result}
+import play.api.mvc.*
 import controllers.actions.IdentifierAction
 import testOnly.connectors.TestOnlyReportingOverridesConnector
 import testOnly.forms.{TestOnlyReportingOverrides, TestOnlyReportingOverridesFormProvider}

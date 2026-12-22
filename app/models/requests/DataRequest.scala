@@ -16,7 +16,7 @@
 
 package models.requests
 
-import models.{MonthlyReturn, ReportingState, UserDetails}
+import models.*
 import play.api.mvc.{Request, WrappedRequest}
 
 import java.time.LocalDate

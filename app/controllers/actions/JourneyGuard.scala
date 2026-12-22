@@ -22,7 +22,7 @@ import models.ReportingState
 import models.requests.{DataRequest, OptionalDataRequest}
 import play.api.Logging
 import play.api.mvc.Results.Redirect
-import play.api.mvc.{ActionFilter, ActionRefiner, Result}
+import play.api.mvc.*
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}

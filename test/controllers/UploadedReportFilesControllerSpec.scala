@@ -19,7 +19,7 @@ package controllers
 import base.SpecBase
 import forms.UploadedReportFilesFormProvider
 import models.YesNoAnswer.{No, Yes}
-import models.{FileUpload, FileUploadDetails, FileUploadStatus}
+import models.*
 import navigation.{FakeNavigator, Navigator}
 import play.api.inject.bind
 import play.api.mvc.Call

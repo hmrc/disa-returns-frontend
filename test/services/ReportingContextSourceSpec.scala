@@ -21,7 +21,7 @@ import base.{ReportingStatusFixtures, SpecBase}
 import connectors.ReturnsSubmissionConnector
 import models.ReportingContext
 import org.mockito.ArgumentMatchers.{any, eq => eqTo}
-import org.mockito.Mockito.{times, verify, when}
+import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar.mock
 
 import scala.concurrent.Future
