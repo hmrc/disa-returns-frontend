@@ -22,6 +22,7 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.*
 import org.scalatest.matchers.should.Matchers.shouldBe
 import uk.gov.hmrc.http.UpstreamErrorResponse
+import play.api.http.Status.*
 
 import scala.concurrent.Future
 
@@ -113,7 +114,7 @@ class UpscanConnectorSpec extends SpecBase {
           )
 
         val upstreamError =
-          UpstreamErrorResponse("Upscan unavailable", 503, 503, Map.empty)
+          UpstreamErrorResponse("Upscan unavailable", SERVICE_UNAVAILABLE, SERVICE_UNAVAILABLE, Map.empty)
 
         when(mockRequestBuilder.execute[UpscanInitiateResponse](any(), any()))
           .thenReturn(Future.failed(upstreamError))

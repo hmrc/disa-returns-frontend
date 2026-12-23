@@ -23,6 +23,7 @@ import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.JsResultException
 import play.api.test.Helpers.running
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
+import play.api.http.Status.*
 
 class ReturnsSubmissionConnectorISpec extends ISpecBase with ReportingStatusFixtures {
 
@@ -71,7 +72,7 @@ class ReturnsSubmissionConnectorISpec extends ISpecBase with ReportingStatusFixt
       }
     }
 
-    Seq(401, 403, 404, 503).foreach { status =>
+    Seq(UNAUTHORIZED, FORBIDDEN, NOT_FOUND, SERVICE_UNAVAILABLE).foreach { status =>
       s"must preserve upstream status $status" in {
         wireMockServer.stubFor(get(urlEqualTo(reportingStatusPath)).willReturn(aResponse().withStatus(status)))
 

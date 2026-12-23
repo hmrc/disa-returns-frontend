@@ -32,7 +32,6 @@ import services.ReportingContextSource
 import uk.gov.hmrc.auth.core.AffinityGroup
 import uk.gov.hmrc.http.*
 import utils.Constants.delegatedAuthRule
-
 import java.time.LocalDate
 import scala.concurrent.Future
 
@@ -286,7 +285,7 @@ class AuthActionISpec extends ISpecBase {
       )
     }
 
-    Seq(401, 403, 404).foreach { responseStatus =>
+    Seq(UNAUTHORIZED, FORBIDDEN, NOT_FOUND).foreach { responseStatus =>
       s"must handle preferences status $responseStatus without checking delegation" in {
         stubIdentity()
         wireMockServer.stubFor(

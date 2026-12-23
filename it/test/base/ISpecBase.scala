@@ -17,6 +17,9 @@
 package base
 
 import com.github.tomakehurst.wiremock.WireMockServer
+import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder
+import com.github.tomakehurst.wiremock.client.WireMock.*
+import com.github.tomakehurst.wiremock.stubbing.StubMapping
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig
 import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
 import org.scalatest.freespec.AnyFreeSpec
@@ -26,7 +29,10 @@ import org.scalatestplus.mockito.MockitoSugar
 import org.scalatestplus.play.guice.GuiceOneAppPerSuite
 import play.api.Application
 import play.api.inject.guice.GuiceApplicationBuilder
+import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 import utils.InjectorSupport
+
+import scala.concurrent.Future
 
 trait ISpecBase
     extends AnyFreeSpec
@@ -82,4 +88,24 @@ trait ISpecBase
     wireMockServer.resetAll()
     super.beforeEach()
   }
+
+  protected implicit val hc: HeaderCarrier = HeaderCarrier()
+
+  protected def stubGet(path: String, response: ResponseDefinitionBuilder): StubMapping =
+    wireMockServer.stubFor(get(urlEqualTo(path)).willReturn(response))
+
+  protected def stubPost(path: String, response: ResponseDefinitionBuilder): StubMapping =
+    wireMockServer.stubFor(post(urlEqualTo(path)).willReturn(response))
+
+  protected def stubPut(path: String, response: ResponseDefinitionBuilder): StubMapping =
+    wireMockServer.stubFor(put(urlEqualTo(path)).willReturn(response))
+
+  protected def stubDelete(path: String, response: ResponseDefinitionBuilder): StubMapping =
+    wireMockServer.stubFor(delete(urlEqualTo(path)).willReturn(response))
+
+  protected def upstreamStatusOf(result: Future[?]): Int =
+    result.failed.futureValue match {
+      case error: UpstreamErrorResponse => error.statusCode
+      case other                        => fail(s"Expected an UpstreamErrorResponse but got $other")
+    }
 }

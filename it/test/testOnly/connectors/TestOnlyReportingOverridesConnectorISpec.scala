@@ -18,6 +18,7 @@ package testOnly.connectors
 
 import base.ISpecBase
 import com.github.tomakehurst.wiremock.client.WireMock.*
+import play.api.http.Status.*
 import testOnly.forms.TestOnlyReportingOverrides
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 
@@ -64,7 +65,7 @@ class TestOnlyReportingOverridesConnectorISpec extends ISpecBase {
       current.reportingWindow mustBe None
     }
 
-    Seq(404, 500).foreach { status =>
+    Seq(NOT_FOUND, INTERNAL_SERVER_ERROR).foreach { status =>
       s"must fail when submission returns status $status" in {
         wireMockServer.stubFor(get(urlEqualTo(path)).willReturn(aResponse().withStatus(status)))
 
@@ -148,7 +149,7 @@ class TestOnlyReportingOverridesConnectorISpec extends ISpecBase {
       val error = connector.reset(testZReference)(HeaderCarrier()).failed.futureValue
 
       error mustBe an[UpstreamErrorResponse]
-      error.asInstanceOf[UpstreamErrorResponse].statusCode mustBe 503
+      error.asInstanceOf[UpstreamErrorResponse].statusCode mustBe SERVICE_UNAVAILABLE
     }
   }
 }

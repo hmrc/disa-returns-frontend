@@ -20,6 +20,7 @@ import base.ISpecBase
 import com.github.tomakehurst.wiremock.client.WireMock.*
 import models.upscan.*
 import uk.gov.hmrc.http.*
+import play.api.http.Status.*
 
 class UpscanConnectorISpec extends ISpecBase {
 
@@ -86,7 +87,7 @@ class UpscanConnectorISpec extends ISpecBase {
       )
     }
 
-    Seq(400, 500, 503).foreach { status =>
+    Seq(BAD_REQUEST, INTERNAL_SERVER_ERROR, SERVICE_UNAVAILABLE).foreach { status =>
       s"must fail when upscan returns status $status" in {
         wireMockServer.stubFor(post(urlEqualTo(initiatePath)).willReturn(aResponse().withStatus(status)))
 
