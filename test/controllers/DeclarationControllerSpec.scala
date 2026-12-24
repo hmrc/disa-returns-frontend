@@ -18,8 +18,8 @@ package controllers
 
 import base.SpecBase
 import models.MonthlyReturnDeclarationResult
-import models.MonthlyReturnDeclarationResult.{AlreadyDeclared, Declared, Failed, MonthlyReturnNotFound, OutsideDeclarationPeriod}
-import models.{FileUpload, FileUploadDetails, FileUploadStatus}
+import models.MonthlyReturnDeclarationResult.*
+import models.*
 import models.requests.DataRequest
 import org.mockito.ArgumentMatchers.{any, eq => eqTo}
 import org.mockito.Mockito.{verify, when}

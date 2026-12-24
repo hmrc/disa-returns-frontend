@@ -23,7 +23,7 @@ import connectors.DisaAccountConnector
 import controllers.routes
 import models.{ReportingContext, UserDetails}
 import org.mockito.ArgumentMatchers.{any, eq => eqTo}
-import org.mockito.Mockito.{verify, verifyNoInteractions, when}
+import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar.mock
 import play.api.mvc.{BodyParsers, Results}
 import play.api.test.FakeRequest
@@ -31,7 +31,7 @@ import play.api.test.Helpers.*
 import services.ReportingContextSource
 import uk.gov.hmrc.auth.core.*
 import uk.gov.hmrc.auth.core.authorise.Predicate
-import uk.gov.hmrc.auth.core.retrieve.{AgentInformation, EmptyRetrieval, Retrieval, ~}
+import uk.gov.hmrc.auth.core.retrieve.*
 import uk.gov.hmrc.auth.core.retrieve.v2.Retrievals.*
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 import utils.Constants.delegatedAuthRule

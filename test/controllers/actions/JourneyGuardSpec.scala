@@ -23,7 +23,7 @@ import controllers.actions.JourneyGuard.Page
 import controllers.actions.JourneyGuard.Page.*
 import controllers.routes
 import models.requests.OptionalDataRequest
-import models.{FileUpload, FileUploadDetails, FileUploadStatus, MonthlyReturn}
+import models.*
 import play.api.mvc.Results.Ok
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*

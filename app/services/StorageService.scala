@@ -17,10 +17,10 @@
 package services
 
 import connectors.BackendConnector
-import models.MonthlyReturnDeclarationResult.{AlreadyDeclared, Declared, Failed, MonthlyReturnNotFound, OutsideDeclarationPeriod}
-import models.{FileUpload, MonthlyReturn, MonthlyReturnDeclarationResult, MonthlyReturnSaveResult}
+import models.MonthlyReturnDeclarationResult.*
+import models.*
 import play.api.Logging
-import play.api.http.Status.{CONFLICT, NOT_FOUND, UNPROCESSABLE_ENTITY}
+import play.api.http.Status.*
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 import utils.DateHelper
 

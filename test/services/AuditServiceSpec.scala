@@ -20,7 +20,7 @@ import models.ReportingState
 import base.SpecBase
 import config.FrontendAppConfig
 import connectors.DisaAccountConnector
-import models.{FileUpload, FileUploadDetails, FileUploadStatus, UserDetails, ValidationResult}
+import models.*
 import models.requests.{DataRequest, OptionalDataRequest}
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.{any, eq => eqTo}

@@ -17,8 +17,8 @@
 package controllers
 
 import controllers.actions.JourneyGuard.Page
-import controllers.actions.{DataRetrievalAction, IdentifierAction, JourneyGuard}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import controllers.actions.*
+import play.api.mvc.*
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 
 import javax.inject.Inject

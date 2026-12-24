@@ -22,6 +22,7 @@ import org.apache.pekko.Done
 import play.api.Application
 import play.api.test.Helpers.running
 import uk.gov.hmrc.http.UpstreamErrorResponse
+import play.api.http.Status.*
 
 class InternalAuthTokenInitialiserISpec extends ISpecBase {
 
@@ -77,7 +78,7 @@ class InternalAuthTokenInitialiserISpec extends ISpecBase {
   "InternalAuthTokenInitialiserImpl" - {
 
     "must not create a token when the existing token is already valid" in {
-      stubTokenCheck(200)
+      stubTokenCheck(OK)
 
       withInitialiser(_.initialised.futureValue mustBe Done)
 
@@ -85,8 +86,8 @@ class InternalAuthTokenInitialiserISpec extends ISpecBase {
     }
 
     "must create a token with READ permission on disa-returns-submission when the token is not valid" in {
-      stubTokenCheck(404)
-      stubTokenCreation(201)
+      stubTokenCheck(NOT_FOUND)
+      stubTokenCreation(CREATED)
 
       withInitialiser(_.initialised.futureValue mustBe Done)
 
@@ -94,8 +95,8 @@ class InternalAuthTokenInitialiserISpec extends ISpecBase {
     }
 
     "must fail without retrying when token creation returns an unexpected success status" in {
-      stubTokenCheck(404)
-      stubTokenCreation(200)
+      stubTokenCheck(NOT_FOUND)
+      stubTokenCreation(OK)
 
       withInitialiser(_.initialised.failed.futureValue mustBe a[RuntimeException])
 
@@ -103,8 +104,8 @@ class InternalAuthTokenInitialiserISpec extends ISpecBase {
     }
 
     "must retry and then fail when token creation returns an error status" in {
-      stubTokenCheck(404)
-      stubTokenCreation(403)
+      stubTokenCheck(NOT_FOUND)
+      stubTokenCreation(FORBIDDEN)
 
       withInitialiser(_.initialised.failed.futureValue mustBe an[UpstreamErrorResponse])
 
@@ -112,7 +113,7 @@ class InternalAuthTokenInitialiserISpec extends ISpecBase {
     }
 
     "must retry and then fail when checking the token returns a server error" in {
-      stubTokenCheck(503)
+      stubTokenCheck(SERVICE_UNAVAILABLE)
 
       withInitialiser(_.initialised.failed.futureValue mustBe an[UpstreamErrorResponse])
 

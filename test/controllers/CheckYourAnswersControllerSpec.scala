@@ -17,7 +17,7 @@
 package controllers
 
 import base.SpecBase
-import models.{FileUpload, FileUploadDetails, FileUploadStatus, MonthlyReturn}
+import models.*
 import navigation.{FakeNavigator, Navigator}
 import play.api.inject.bind
 import play.api.mvc.Call

@@ -17,7 +17,7 @@
 package controllers
 
 import base.SpecBase
-import models.{FileUpload, FileUploadStatus, MonthlyReturn}
+import models.*
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 

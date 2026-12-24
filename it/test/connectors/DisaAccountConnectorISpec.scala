@@ -20,6 +20,7 @@ import base.ISpecBase
 import com.github.tomakehurst.wiremock.client.WireMock.*
 import play.api.libs.json.JsResultException
 import uk.gov.hmrc.http.*
+import play.api.http.Status.*
 
 class DisaAccountConnectorISpec extends ISpecBase {
 
@@ -55,7 +56,7 @@ class DisaAccountConnectorISpec extends ISpecBase {
       connector.getAgentZReference()(HeaderCarrier()).futureValue mustBe None
     }
 
-    Seq(400, 401, 403, 500, 503).foreach { status =>
+    Seq(BAD_REQUEST, UNAUTHORIZED, FORBIDDEN, INTERNAL_SERVER_ERROR, SERVICE_UNAVAILABLE).foreach { status =>
       s"must preserve upstream status $status" in {
         wireMockServer.stubFor(get(urlEqualTo(preferencesPath)).willReturn(aResponse().withStatus(status)))
         val error = connector.getAgentZReference()(HeaderCarrier()).failed.futureValue
@@ -129,7 +130,7 @@ class DisaAccountConnectorISpec extends ISpecBase {
       val error = connector.getCompanyName(testZReference)(HeaderCarrier()).failed.futureValue
 
       error mustBe an[UpstreamErrorResponse]
-      error.asInstanceOf[UpstreamErrorResponse].statusCode mustBe 500
+      error.asInstanceOf[UpstreamErrorResponse].statusCode mustBe INTERNAL_SERVER_ERROR
     }
   }
 }

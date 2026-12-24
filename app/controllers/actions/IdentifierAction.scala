@@ -30,10 +30,10 @@ import services.ReportingContextSource
 import uk.gov.hmrc.auth.core.*
 import uk.gov.hmrc.auth.core.AffinityGroup.{Agent, Organisation}
 import uk.gov.hmrc.auth.core.retrieve.v2.Retrievals.*
-import uk.gov.hmrc.auth.core.retrieve.{AgentInformation, Credentials, ~}
+import uk.gov.hmrc.auth.core.retrieve.*
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 import uk.gov.hmrc.play.http.HeaderCarrierConverter
-import utils.Constants.{agentEnrolmentKey, delegatedAuthRule, disaEnrolmentKey, zReferenceIdentifierKey}
+import utils.Constants.*
 
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.{Failure, Success}

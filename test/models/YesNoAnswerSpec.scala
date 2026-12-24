@@ -19,7 +19,7 @@ package models
 import models.YesNoAnswer.{No, Yes}
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.must.Matchers
-import play.api.i18n.{DefaultMessagesApi, Lang, Messages, MessagesImpl}
+import play.api.i18n.*
 import play.api.libs.json.{JsString, Json}
 import uk.gov.hmrc.govukfrontend.views.viewmodels.content.Text
 

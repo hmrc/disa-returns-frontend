@@ -18,6 +18,7 @@ package testOnly.connectors
 
 import base.ISpecBase
 import com.github.tomakehurst.wiremock.client.WireMock.*
+import play.api.http.Status.*
 import testOnly.forms.TestOnlyReportingOverrides
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 
@@ -62,6 +63,17 @@ class TestOnlyReportingOverridesConnectorISpec extends ISpecBase {
 
       current.systemDate mustBe None
       current.reportingWindow mustBe None
+    }
+
+    Seq(NOT_FOUND, INTERNAL_SERVER_ERROR).foreach { status =>
+      s"must fail when submission returns status $status" in {
+        wireMockServer.stubFor(get(urlEqualTo(path)).willReturn(aResponse().withStatus(status)))
+
+        val error = connector.get(testZReference)(HeaderCarrier()).failed.futureValue
+
+        error mustBe an[UpstreamErrorResponse]
+        error.asInstanceOf[UpstreamErrorResponse].statusCode mustBe status
+      }
     }
   }
 
@@ -129,6 +141,15 @@ class TestOnlyReportingOverridesConnectorISpec extends ISpecBase {
         postRequestedFor(urlEqualTo(deletePath))
           .withRequestBody(equalToJson(s"""{"zReferences":["$testZReference"]}"""))
       )
+    }
+
+    "must fail when submission cannot delete the overrides" in {
+      wireMockServer.stubFor(post(urlEqualTo(deletePath)).willReturn(serviceUnavailable()))
+
+      val error = connector.reset(testZReference)(HeaderCarrier()).failed.futureValue
+
+      error mustBe an[UpstreamErrorResponse]
+      error.asInstanceOf[UpstreamErrorResponse].statusCode mustBe SERVICE_UNAVAILABLE
     }
   }
 }

@@ -18,13 +18,13 @@ package connectors
 
 import config.FrontendAppConfig
 import models.MonthlyReturn.fileUploadFormat
-import models.{CreateMonthlyReturnResponse, FileUpload, MonthlyReturn}
+import models.*
 import play.api.http.Status.{CREATED, NO_CONTENT}
 import play.api.libs.json.Json
 import play.api.libs.ws.writeableOf_JsValue
 import uk.gov.hmrc.http.HttpReads.Implicits.*
 import uk.gov.hmrc.http.client.HttpClientV2
-import uk.gov.hmrc.http.{HeaderCarrier, HttpResponse, StringContextOps, UpstreamErrorResponse}
+import uk.gov.hmrc.http.*
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}

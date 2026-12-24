@@ -18,7 +18,7 @@ package controllers
 
 import config.FrontendAppConfig
 import controllers.actions.JourneyGuard.Page
-import controllers.actions.{DataRetrievalAction, IdentifierAction, JourneyGuard}
+import controllers.actions.*
 import forms.MonthlyReportSubmissionFormProvider
 import handlers.ErrorHandler
 import models.MonthlyReturn
@@ -29,7 +29,7 @@ import pages.MonthlyReportSubmissionPage
 import play.api.Logging
 import play.api.http.Status.UNPROCESSABLE_ENTITY
 import play.api.i18n.{I18nSupport, MessagesApi}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import play.api.mvc.*
 import services.{AuditService, StorageService}
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController

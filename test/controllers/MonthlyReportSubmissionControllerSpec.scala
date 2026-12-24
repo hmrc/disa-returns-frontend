@@ -18,18 +18,18 @@ package controllers
 
 import models.ReportingState
 import base.SpecBase
-import controllers.actions.{DataRetrievalAction, FakeDataRetrievalAction, IdentifierAction}
+import controllers.actions.*
 import forms.MonthlyReportSubmissionFormProvider
 import models.{MonthlyReturn, MonthlyReturnSaveResult}
 import models.YesNoAnswer.{No, Yes}
 import models.requests.{IdentifierRequest, OptionalDataRequest}
 import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentMatchers.{any, eq => eqTo}
-import org.mockito.Mockito.{never, verify, when}
+import org.mockito.Mockito.*
 import org.scalatestplus.mockito.MockitoSugar
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
-import play.api.mvc.{AnyContent, BodyParser, Call, Request, Result}
+import play.api.mvc.*
 import play.api.test.FakeRequest
 import play.api.test.Helpers._
 import services.{AuditService, StorageService}

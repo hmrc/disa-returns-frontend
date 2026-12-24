@@ -21,7 +21,7 @@ import controllers.actions.IdentifierAction
 import play.api.{Environment, Logging}
 import play.api.http.HeaderNames.CONTENT_DISPOSITION
 import play.api.i18n.{I18nSupport, MessagesApi}
-import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import play.api.mvc.*
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.DownloadReportTemplateView
 
